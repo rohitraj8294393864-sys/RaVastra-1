@@ -268,15 +268,15 @@ const sha256 = async value => hex(await crypto.subtle.digest("SHA-256", new Text
 const passwordHash = async password => {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},key,256);
-  return "pbkdf2$310000$"+hex(salt)+"$"+hex(bits);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:100000,hash:"SHA-256"},key,256);
+  return "pbkdf2$100000$"+hex(salt)+"$"+hex(bits);
 };
 const verifyPassword = async (password, stored) => {
   const [kind, rounds, saltHex, expected] = String(stored||"").split("$");
-  if(kind!=="pbkdf2" || Number(rounds)!==310000 || !saltHex || !expected) return false;
+  if(kind!=="pbkdf2" || Number(rounds)!==100000 || !saltHex || !expected) return false;
   const salt = new Uint8Array(saltHex.match(/.{2}/g).map(x=>parseInt(x,16)));
   const key = await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},key,256);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:100000,hash:"SHA-256"},key,256);
   return hex(bits)===expected;
 };
 const cookieToken = request => (request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("rv_admin="))?.slice(9)||"";
