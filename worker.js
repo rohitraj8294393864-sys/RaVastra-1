@@ -409,10 +409,20 @@ export default {
         return await createOrder(env.DB, body);
       }
 
-      return json({
-        success: false,
-        message: "API route not found."
-      }, 404);
+      // Unknown API paths should return JSON; all other paths
+      // should be served by the Cloudflare static assets binding.
+      if (path.startsWith("/api/")) {
+        return json({
+          success: false,
+          message: "API route not found."
+        }, 404);
+      }
+
+      if (env.ASSETS) {
+        return env.ASSETS.fetch(request);
+      }
+
+      return new Response("Static assets are not configured.", { status: 404 });
 
     } catch (error) {
       return json({
