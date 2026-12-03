@@ -320,7 +320,7 @@ async function adminRoutes(request,env,url) {
     if(method==="POST" && path==="/api/admin/logout"){
       const token=cookieToken(request);
       await db.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await sha256(token)).run();
-      return adminJson({success:true},{headers:{"Set-Cookie":"rv_admin=; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=0"}});
+      return adminJson({success:true},200,{"Set-Cookie":"rv_admin=; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=0"});
     }
     if(method==="GET" && path==="/api/admin/me") return adminJson({success:true,username:admin.username});
     if(method==="GET" && path==="/api/admin/products"){
