@@ -293,6 +293,7 @@ const requireAdmin = async (request,db) => {
 };
 async function adminRoutes(request,env,url) {
   const db=env.DB, path=url.pathname, method=request.method;
+  if (["POST","PUT","PATCH","DELETE"].includes(method) && request.headers.get("Origin") !== url.origin) return adminJson({success:false,message:"Request origin rejected."},403);
   if(method==="POST" && path==="/api/admin/setup"){
     const body=await request.json();
     if(!env.ADMIN_SETUP_SECRET || body.setupSecret!==env.ADMIN_SETUP_SECRET) return adminJson({success:false,message:"Invalid setup secret."},403);
