@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#173d32">
+  <meta name="description" content="RaVastra — thoughtfully crafted products from recycled materials.">
+  <title>RaVastra | Conscious Living</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="announcement">Thoughtful products. A lighter footprint. <span>Discover RaVastra →</span></div>
+
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="RaVastra home">
+      <span class="brand-mark">R</span>
+      <span>RaVastra<small>REIMAGINE • RECREATE</small></span>
+    </a>
+    <nav class="main-nav" id="mainNav">
+      <a href="#home">Home</a>
+      <a href="#shop">Shop</a>
+      <a href="#story">Our Story</a>
+      <a href="#collection">Give Waste</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-button" id="cartOpen" aria-label="Open cart">Bag <span id="cartCount">0</span></button>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-copy">
+        <p class="eyebrow">LIVE CONSCIOUSLY · CHOOSE CIRCULAR</p>
+        <h1>Give materials<br>another <em>beautiful life.</em></h1>
+        <p class="hero-description">Everyday essentials and thoughtful creations, reimagined from materials that deserve a second chance.</p>
+        <div class="hero-actions">
+          <a class="primary-button" href="#shop">Explore collection <span>↗</span></a>
+          <a class="text-link" href="#story">Discover our story</a>
+        </div>
+        <div class="hero-note"><span class="note-dot"></span> Small choices. Meaningful change.</div>
+      </div>
+      <div class="hero-art">
+        <img src="https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=1100&q=85" alt="Artful sustainable lifestyle display">
+        <div class="hero-stamp"><span>MADE WITH</span><strong>purpose</strong><span>FOR TOMORROW</span></div>
+        <div class="hero-caption">A new perspective on everyday living.</div>
+      </div>
+    </section>
+
+    <section class="trust-strip">
+      <div><strong>01</strong><span>Thoughtful materials</span></div>
+      <div><strong>02</strong><span>Made to be useful</span></div>
+      <div><strong>03</strong><span>A circular mindset</span></div>
+    </section>
+
+    <section class="shop-section section-wrap" id="shop">
+      <div class="section-heading">
+        <div><p class="eyebrow">THE RA VASTRA EDIT</p><h2>Find something <em>meaningful.</em></h2></div>
+        <p>Explore useful objects, thoughtfully reimagined.</p>
+      </div>
+      <div class="shop-toolbar">
+        <div class="category-list" id="categoryList">
+          <button class="category-chip active" data-category="All">All products</button>
+          <button class="category-chip" data-category="Bags & Accessories">Bags & Accessories</button>
+          <button class="category-chip" data-category="Home Decor">Home Decor</button>
+          <button class="category-chip" data-category="Stationery">Stationery</button>
+          <button class="category-chip" data-category="Statues & Idols">Statues & Idols</button>
+        </div>
+        <input id="productSearch" type="search" placeholder="Search products..." aria-label="Search products">
+      </div>
+      <div class="product-grid" id="productGrid">
+        <p class="loading-message">Discovering the collection...</p>
+      </div>
+      <p class="demo-note" id="catalogueNote">Initial display products are examples. The live catalogue will load from the RaVastra database.</p>
+    </section>
+
+    <section class="story-section" id="story">
+      <div class="story-image">
+        <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1100&q=85" alt="Warm natural home interior">
+      </div>
+      <div class="story-copy">
+        <p class="eyebrow">WHY RAVASTRA</p>
+        <h2>Waste is not the end of a <em>story.</em></h2>
+        <p>We believe discarded materials can become useful, beautiful things. RaVastra is building a collection that celebrates creativity, responsible making and a more circular way of living.</p>
+        <a class="text-link" href="#collection">Be part of the change ↗</a>
+      </div>
+    </section>
+
+    <section class="collection-section section-wrap" id="collection">
+      <div class="collection-copy">
+        <p class="eyebrow">GIVE MATERIALS A SECOND LIFE</p>
+        <h2>Have reusable material? <em>Let's talk.</em></h2>
+        <p>Tell us what material you would like to contribute. Our team will review the request and contact you about collection possibilities. Acceptance is subject to material and location.</p>
+      </div>
+      <form id="collectionForm" class="collection-form">
+        <label>Your name<input name="name" required placeholder="Enter your name"></label>
+        <label>Phone number<input name="phone" required type="tel" pattern="[0-9+\-\s]{8,16}" placeholder="Your contact number"></label>
+        <label>Material type<select name="material" required><option value="">Choose material</option><option>Fabric / clothes</option><option>Paper / cardboard</option><option>Plastic</option><option>Metal</option><option>Wood</option><option>Other</option></select></label>
+        <label>Pickup address<textarea name="address" required rows="3" placeholder="Enter your area and address"></textarea></label>
+        <button class="primary-button" type="submit">Send collection request ↗</button>
+        <p id="collectionMessage" class="form-message" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <a class="brand footer-brand" href="#"><span class="brand-mark">R</span><span>RaVastra<small>REIMAGINE • RECREATE</small></span></a>
+      <p>Objects with a past.<br>Possibilities for the future.</p>
+      <a href="#shop">Explore the collection ↗</a>
+    </div>
+    <div class="footer-bottom"><span>© <span id="year"></span> RaVastra. All rights reserved.</span><span>Thoughtfully made, consciously chosen.</span></div>
+  </footer>
+
+  <div class="cart-overlay" id="cartOverlay"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping cart">
+    <div class="drawer-heading"><div><p class="eyebrow">YOUR SELECTION</p><h2>Your bag <span id="drawerCount">0</span></h2></div><button id="cartClose" class="close-button" aria-label="Close cart">×</button></div>
+    <div class="cart-items" id="cartItems"><p class="empty-cart">Your bag is waiting for something lovely.</p></div>
+    <div class="cart-bottom"><div class="subtotal"><span>Subtotal</span><strong id="cartSubtotal">₹0</strong></div><p>Cash on Delivery will be available at checkout.</p><button class="primary-button checkout-button" id="checkoutButton">Continue to checkout ↗</button><p id="checkoutMessage" class="form-message" aria-live="polite"></p></div>
+  </aside>
+
+  <div class="product-modal" id="productModal" aria-hidden="true">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-panel"><button class="close-button modal-close" data-close-modal aria-label="Close product details">×</button><div id="productDetail"></div></div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
