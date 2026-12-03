@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RaVastra Admin</title><link rel="stylesheet" href="admin.css">
+<script src="admin.js" defer></script>
+</head>
+<body>
+<header><a href="/" class="brand">RaVastra <span>ADMIN</span></a><button id="logout" hidden>Log out</button></header>
+<main>
+<section id="loginPanel" class="panel narrow">
+<p class="eyebrow">PRIVATE CONTROL ROOM</p><h1>Admin login</h1>
+<form id="loginForm"><label>Username<input name="username" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form>
+<p id="loginMessage" class="message" aria-live="polite"></p>
+<details><summary>First-time admin setup</summary><p class="hint">Only works before the first admin account exists. Add ADMIN_SETUP_SECRET in Cloudflare Worker secrets first.</p>
+<form id="setupForm"><label>Setup secret<input name="setupSecret" type="password" required></label><label>Choose username<input name="username" minlength="3" required></label><label>Choose password (12+ characters)<input name="password" type="password" minlength="12" required></label><button>Create admin account</button></form><p id="setupMessage" class="message" aria-live="polite"></p></details>
+</section>
+<section id="dashboard" hidden>
+<div class="welcome"><div><p class="eyebrow">RAVASTRA STORE MANAGEMENT</p><h1>Dashboard</h1><p>Manage catalogue and customer orders.</p></div><button id="refresh">Refresh data</button></div>
+<nav class="tabs"><button data-tab="products" class="selected">Products</button><button data-tab="orders">Orders</button></nav>
+<section id="productsSection" class="panel">
+<h2>Products</h2><form id="productForm" class="product-form">
+<input type="hidden" name="id"><label>Product name<input name="name" required maxlength="120"></label>
+<label>Category<select name="category"><option>Bags & Accessories</option><option>Home Decor</option><option>Stationery</option><option>Statues & Idols</option><option>Other</option></select></label>
+<label>Price (₹)<input name="price" type="number" min="0" step="1" required></label><label>Stock<input name="stock" type="number" min="0" step="1" required></label>
+<label>Materials<input name="materials"></label><label>Image URL<input name="image" type="url" placeholder="https://..."></label>
+<label class="wide">Description<textarea name="description" rows="3"></textarea></label>
+<label class="check"><input name="active" type="checkbox" checked> Visible on storefront</label>
+<div class="actions wide"><button type="submit" id="saveProduct">Add product</button><button type="button" class="secondary" id="clearProduct">Clear form</button></div>
+</form><p id="productMessage" class="message" aria-live="polite"></p><div id="productList" class="table-wrap"></div>
+</section>
+<section id="ordersSection" class="panel" hidden><h2>Customer orders</h2><p id="orderMessage" class="message"></p><div id="orderList" class="table-wrap"></div></section>
+</section>
+</main>
+<footer>RaVastra • Private administration</footer>
+</body></html>
