@@ -426,6 +426,7 @@ export default {
       return new Response("Static assets are not configured.", { status: 404 });
 
     } catch (error) {
+      console.error("RaVastra Worker error:", error?.stack || error?.message || String(error));
       return json({
         success: false,
         message: "Server error. Please try again later."
