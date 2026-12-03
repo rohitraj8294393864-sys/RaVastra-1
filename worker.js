@@ -295,15 +295,20 @@ async function adminRoutes(request,env,url) {
   const db=env.DB, path=url.pathname, method=request.method;
   if (["POST","PUT","PATCH","DELETE"].includes(method) && request.headers.get("Origin") !== url.origin) return adminJson({success:false,message:"Request origin rejected."},403);
   if(method==="POST" && path==="/api/admin/setup"){
-    const body=await request.json();
-    if(!env.ADMIN_SETUP_SECRET || body.setupSecret!==env.ADMIN_SETUP_SECRET) return adminJson({success:false,message:"Invalid setup secret."},403);
-    const count=await db.prepare("SELECT COUNT(*) AS n FROM admins").first();
-    if(Number(count?.n||0)>0) return adminJson({success:false,message:"Admin setup is already complete."},409);
-    const username=String(body.username||"").trim();
-    const password=String(body.password||"");
-    if(!/^[a-zA-Z0-9_.-]{3,40}$/.test(username) || password.length<12) return adminJson({success:false,message:"Use a 3-40 character username and a password of at least 12 characters."},400);
-    await db.prepare("INSERT INTO admins(username,password_hash) VALUES(?,?)").bind(username,await passwordHash(password)).run();
-    return adminJson({success:true,message:"Admin account created. Remove ADMIN_SETUP_SECRET after setup."},201);
+    try {
+      const body=await request.json();
+      if(!env.ADMIN_SETUP_SECRET || body.setupSecret!==env.ADMIN_SETUP_SECRET) return adminJson({success:false,message:"Invalid setup secret."},403);
+      const count=await db.prepare("SELECT COUNT(*) AS n FROM admins").first();
+      if(Number(count?.n||0)>0) return adminJson({success:false,message:"Admin setup is already complete."},409);
+      const username=String(body.username||"").trim();
+      const password=String(body.password||"");
+      if(!/^[a-zA-Z0-9_.-]{3,40}$/.test(username) || password.length<12) return adminJson({success:false,message:"Use a 3-40 character username and a password of at least 12 characters."},400);
+      await db.prepare("INSERT INTO admins(username,password_hash) VALUES(?,?)").bind(username,await passwordHash(password)).run();
+      return adminJson({success:true,message:"Admin account created. Remove ADMIN_SETUP_SECRET after setup."},201);
+    } catch (error) {
+      console.error("ADMIN_SETUP_FAILURE", error?.stack || error?.message || String(error));
+      return adminJson({success:false,message:"Admin setup diagnostic: "+String(error?.message || error)},500);
+    }
   }
   if(method==="POST" && path==="/api/admin/login"){
     const body=await request.json(), username=String(body.username||"").trim(), password=String(body.password||"");
