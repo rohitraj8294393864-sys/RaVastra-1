@@ -409,6 +409,7 @@ export default {
         return await createOrder(env.DB, body);
       }
 
+      // Serve static storefront and admin assets after API routes.
       // Unknown API paths should return JSON; all other paths
       // should be served by the Cloudflare static assets binding.
       if (path.startsWith("/api/")) {
