@@ -262,6 +262,104 @@ async function createOrder(db, body) {
   }, 201);
 }
 
+
+const hex = bytes => [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const sha256 = async value => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+const passwordHash = async password => {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},key,256);
+  return "pbkdf2$310000$"+hex(salt)+"$"+hex(bits);
+};
+const verifyPassword = async (password, stored) => {
+  const [kind, rounds, saltHex, expected] = String(stored||"").split("$");
+  if(kind!=="pbkdf2" || Number(rounds)!==310000 || !saltHex || !expected) return false;
+  const salt = new Uint8Array(saltHex.match(/.{2}/g).map(x=>parseInt(x,16)));
+  const key = await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},key,256);
+  return hex(bits)===expected;
+};
+const cookieToken = request => (request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("rv_admin="))?.slice(9)||"";
+const adminAuth = async (request, db) => {
+  const token=cookieToken(request);
+  if(!token) return null;
+  const row=await db.prepare("SELECT admins.id, admins.username FROM admin_sessions JOIN admins ON admins.id=admin_sessions.admin_id WHERE admin_sessions.token_hash=? AND admin_sessions.expires_at > CURRENT_TIMESTAMP").bind(await sha256(token)).first();
+  return row||null;
+};
+const adminJson = (data,status=200,headers={}) => new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...headers}});
+const requireAdmin = async (request,db) => {
+  const admin=await adminAuth(request,db);
+  return admin;
+};
+async function adminRoutes(request,env,url) {
+  const db=env.DB, path=url.pathname, method=request.method;
+  if(method==="POST" && path==="/api/admin/setup"){
+    const body=await request.json();
+    if(!env.ADMIN_SETUP_SECRET || body.setupSecret!==env.ADMIN_SETUP_SECRET) return adminJson({success:false,message:"Invalid setup secret."},403);
+    const count=await db.prepare("SELECT COUNT(*) AS n FROM admins").first();
+    if(Number(count?.n||0)>0) return adminJson({success:false,message:"Admin setup is already complete."},409);
+    const username=String(body.username||"").trim();
+    const password=String(body.password||"");
+    if(!/^[a-zA-Z0-9_.-]{3,40}$/.test(username) || password.length<12) return adminJson({success:false,message:"Use a 3-40 character username and a password of at least 12 characters."},400);
+    await db.prepare("INSERT INTO admins(username,password_hash) VALUES(?,?)").bind(username,await passwordHash(password)).run();
+    return adminJson({success:true,message:"Admin account created. Remove ADMIN_SETUP_SECRET after setup."},201);
+  }
+  if(method==="POST" && path==="/api/admin/login"){
+    const body=await request.json(), username=String(body.username||"").trim(), password=String(body.password||"");
+    const admin=await db.prepare("SELECT id,username,password_hash FROM admins WHERE username=?").bind(username).first();
+    if(!admin || !(await verifyPassword(password,admin.password_hash))) return adminJson({success:false,message:"Incorrect username or password."},401);
+    const token=hex(crypto.getRandomValues(new Uint8Array(32)));
+    const expires=new Date(Date.now()+8*60*60*1000).toISOString().replace("T"," ").slice(0,19);
+    await db.prepare("INSERT INTO admin_sessions(token_hash,admin_id,expires_at) VALUES(?,?,?)").bind(await sha256(token),admin.id,expires).run();
+    return adminJson({success:true,username:admin.username},{status:200,headers:{"Set-Cookie":`rv_admin=${token}; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=28800`}});
+  }
+  if(path.startsWith("/api/admin/")){
+    const admin=await requireAdmin(request,db);
+    if(!admin) return adminJson({success:false,message:"Authentication required."},401);
+    if(method==="POST" && path==="/api/admin/logout"){
+      const token=cookieToken(request);
+      await db.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await sha256(token)).run();
+      return adminJson({success:true},{headers:{"Set-Cookie":"rv_admin=; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=0"}});
+    }
+    if(method==="GET" && path==="/api/admin/me") return adminJson({success:true,username:admin.username});
+    if(method==="GET" && path==="/api/admin/products"){
+      const r=await db.prepare("SELECT id,name,description,category,materials,price,image,stock,active,created_at FROM products ORDER BY created_at DESC").all();
+      return adminJson({success:true,products:r.results||[]});
+    }
+    if(method==="POST" && path==="/api/admin/products"){
+      const b=await request.json(), name=String(b.name||"").trim(), category=String(b.category||"").trim(), price=Number(b.price), stock=Number(b.stock);
+      if(!name||!category||!Number.isSafeInteger(price)||price<0||!Number.isInteger(stock)||stock<0) return adminJson({success:false,message:"Name, category, valid price and stock are required."},400);
+      await db.prepare("INSERT INTO products(name,description,category,materials,price,image,stock,active) VALUES(?,?,?,?,?,?,?,?)").bind(name,String(b.description||""),category,String(b.materials||""),price,String(b.image||""),stock,b.active===false?0:1).run();
+      return adminJson({success:true,message:"Product added."},201);
+    }
+    const productMatch=path.match(/^\/api\/admin\/products\/(\d+)$/);
+    if(productMatch && method==="PUT"){
+      const id=Number(productMatch[1]), b=await request.json(), name=String(b.name||"").trim(), category=String(b.category||"").trim(), price=Number(b.price), stock=Number(b.stock);
+      if(!name||!category||!Number.isSafeInteger(price)||price<0||!Number.isInteger(stock)||stock<0) return adminJson({success:false,message:"Invalid product fields."},400);
+      const r=await db.prepare("UPDATE products SET name=?,description=?,category=?,materials=?,price=?,image=?,stock=?,active=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(name,String(b.description||""),category,String(b.materials||""),price,String(b.image||""),stock,b.active===false?0:1,id).run();
+      return adminJson({success:true,changes:r.meta?.changes||0});
+    }
+    if(productMatch && method==="DELETE"){
+      const id=Number(productMatch[1]);
+      const r=await db.prepare("UPDATE products SET active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
+      return adminJson({success:true,changes:r.meta?.changes||0,message:"Product hidden from storefront."});
+    }
+    if(method==="GET" && path==="/api/admin/orders"){
+      const r=await db.prepare("SELECT o.*, (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS item_count FROM orders o ORDER BY o.created_at DESC LIMIT 200").all();
+      return adminJson({success:true,orders:r.results||[]});
+    }
+    const orderMatch=path.match(/^\/api\/admin\/orders\/(\d+)$/);
+    if(orderMatch && method==="PATCH"){
+      const status=String((await request.json()).status||"");
+      if(!["New","Confirmed","Processing","Shipped","Delivered","Cancelled"].includes(status)) return adminJson({success:false,message:"Invalid order status."},400);
+      const r=await db.prepare("UPDATE orders SET status=? WHERE id=?").bind(status,Number(orderMatch[1])).run();
+      return adminJson({success:true,changes:r.meta?.changes||0});
+    }
+    return adminJson({success:false,message:"Admin route not found."},404);
+  }
+  return null;
+}
+
 export default {
   async fetch(request, env) {
     try {
@@ -274,6 +372,12 @@ export default {
 
       const url = new URL(request.url);
       const path = url.pathname;
+
+
+      if (path.startsWith("/api/admin/")) {
+        const result = await adminRoutes(request, env, url);
+        if (result) return result;
+      }
 
       if (request.method === "GET" && path === "/api/health") {
         await env.DB.prepare("SELECT 1").first();
