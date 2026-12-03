@@ -311,7 +311,7 @@ async function adminRoutes(request,env,url) {
     const token=hex(crypto.getRandomValues(new Uint8Array(32)));
     const expires=new Date(Date.now()+8*60*60*1000).toISOString().replace("T"," ").slice(0,19);
     await db.prepare("INSERT INTO admin_sessions(token_hash,admin_id,expires_at) VALUES(?,?,?)").bind(await sha256(token),admin.id,expires).run();
-    return adminJson({success:true,username:admin.username},{status:200,headers:{"Set-Cookie":`rv_admin=${token}; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=28800`}});
+    return adminJson({success:true,username:admin.username},200,{"Set-Cookie":`rv_admin=${token}; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=28800`});
   }
   if(path.startsWith("/api/admin/")){
     const admin=await requireAdmin(request,db);
