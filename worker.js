@@ -1007,10 +1007,19 @@ export default {
       if (request.method === "GET" && path === "/api/customer/account") {
         await ensureOrderUpdateColumns(env.DB);
         await ensureLoyaltyTables(env.DB);
+        await ensureCustomerProfileTable(env.DB);
         const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const session=await getLoyaltySession(env.DB,token);
         if(!session) return json({success:false,message:"Your login has expired. Please verify your email again."},401);
         const email=session.email;
+        let profile=await env.DB.prepare("SELECT full_name AS fullName,phone,address,city,state,pincode FROM customer_profiles WHERE email=?").bind(email).first();
+        if(!profile){
+          const lastOrder=await env.DB.prepare("SELECT customer_name AS fullName,phone,address,city,state,pincode FROM orders WHERE LOWER(email)=? ORDER BY created_at DESC LIMIT 1").bind(email).first();
+          profile=lastOrder||{fullName:"",phone:"",address:"",city:"",state:"",pincode:""};
+          if(profile.fullName||profile.phone||profile.address){
+            await env.DB.prepare("INSERT OR IGNORE INTO customer_profiles(email,full_name,phone,address,city,state,pincode) VALUES(?,?,?,?,?,?,?)").bind(email,profile.fullName||"",profile.phone||"",profile.address||"",profile.city||"",profile.state||"",profile.pincode||"").run();
+          }
+        }
         const referralCode=await getOrCreateReferralCode(env.DB,email);
         const balance=await getLoyaltyBalance(env.DB,email);
         const referralSummary=await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN o.status='Delivered' THEN 100 ELSE 0 END),0) AS pointsEarned FROM referral_attributions ra LEFT JOIN orders o ON o.order_number=ra.order_number WHERE ra.referrer_email=?").bind(email).first();
