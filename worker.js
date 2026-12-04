@@ -75,7 +75,7 @@ async function createProductReview(db, body) {
 }
 
 async function ensureOrderUpdateColumns(db) {
-  for (const [column,definition] of [["expected_delivery_date","TEXT"],["loyalty_points_earned","INTEGER NOT NULL DEFAULT 0"],["loyalty_points_redeemed","INTEGER NOT NULL DEFAULT 0"]]) {
+  for (const [column,definition] of [["expected_delivery_date","TEXT"],["loyalty_points_earned","INTEGER NOT NULL DEFAULT 0"],["loyalty_points_redeemed","INTEGER NOT NULL DEFAULT 0"],["referral_code","TEXT"],["referral_discount","INTEGER NOT NULL DEFAULT 0"]]) {
     try { await db.prepare("ALTER TABLE orders ADD COLUMN "+column+" "+definition).run(); }
     catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
   }
@@ -416,6 +416,21 @@ async function createOrder(env, body) {
     discountAmount = coupon.discount;
   }
   const totalAfterCoupon = subtotal - discountAmount;
+  const referralCode=String(body.referralCode||"").trim().toUpperCase();
+  let referralDiscount=0,referrerEmail="";
+  if(referralCode){
+    const buyerEmail=email.trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) return json({success:false,message:"Enter your email to use a referral code."},400);
+    const referrer=await db.prepare("SELECT email FROM customer_referral_codes WHERE code=?").bind(referralCode).first();
+    if(!referrer) return json({success:false,message:"Referral code is invalid."},400);
+    referrerEmail=String(referrer.email||"").toLowerCase();
+    if(!referrerEmail || referrerEmail===buyerEmail) return json({success:false,message:"You cannot use your own referral code."},400);
+    if(subtotal<300) return json({success:false,message:"Referral discount requires a minimum order of ₹300."},400);
+    const prior=await db.prepare("SELECT order_number FROM orders WHERE lower(email)=? LIMIT 1").bind(buyerEmail).first();
+    const used=await db.prepare("SELECT order_number FROM referral_attributions WHERE referred_email=?").bind(buyerEmail).first();
+    if(prior || used) return json({success:false,message:"Referral discount is only for a customer's first order."},400);
+    referralDiscount=Math.min(100,Math.floor(subtotal*0.10));
+  }
   const pointsToRedeem=Number(body.loyaltyPointsToRedeem||0);
   let loyaltyEmail="";
   if(!Number.isSafeInteger(pointsToRedeem)||pointsToRedeem<0) return json({success:false,message:"Invalid loyalty points amount."},400);
@@ -430,7 +445,7 @@ async function createOrder(env, body) {
     if(pointsToRedeem/10>totalAfterCoupon) return json({success:false,message:"Redeemed points cannot exceed the order amount."},400);
   }
   const loyaltyDiscountAmount=pointsToRedeem/10;
-  const total = totalAfterCoupon-loyaltyDiscountAmount;
+  const total = totalAfterCoupon-referralDiscount-loyaltyDiscountAmount;
 
   const orderNumber = makeOrderNumber();
 
@@ -444,9 +459,9 @@ async function createOrder(env, body) {
     INSERT INTO orders (
       order_number, customer_name, phone, email,
       address, city, state, pincode,
-      payment_method, subtotal, total, coupon_code, discount_amount, loyalty_points_redeemed
+      payment_method, subtotal, total, coupon_code, discount_amount, loyalty_points_redeemed, referral_code, referral_discount
     )
-    SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'COD', ?, ?, ?, ?, ?
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'COD', ?, ?, ?, ?, ?, ?, ?
     WHERE
       (SELECT COUNT(*) FROM products
        WHERE id IN (${placeholders})) = ?
@@ -456,14 +471,15 @@ async function createOrder(env, body) {
       )
       AND (? = 0 OR EXISTS (SELECT 1 FROM loyalty_ledger WHERE reference=? AND email=? AND points=?))
       AND (? = '' OR EXISTS (SELECT 1 FROM coupon_redemptions WHERE order_number=?))
+      AND (? = '' OR EXISTS (SELECT 1 FROM referral_attributions WHERE order_number=?))
   `).bind(
     orderNumber, name, phone, email,
     address, city, state, pincode,
-    subtotal, total, couponCode || null, discountAmount, pointsToRedeem,
+    subtotal, total, couponCode || null, discountAmount, pointsToRedeem, referralCode || null, referralDiscount,
     ...productIds,
     productIds.length,
     ...productIds.flatMap(id => [id, quantities.get(id)]),
-    pointsToRedeem,"redeem:"+orderNumber,loyaltyEmail,-pointsToRedeem,couponCode,orderNumber
+    pointsToRedeem,"redeem:"+orderNumber,loyaltyEmail,-pointsToRedeem,couponCode,orderNumber,referralCode,orderNumber
   );
 
   // All statements are submitted as one D1 batch.
@@ -475,6 +491,7 @@ async function createOrder(env, body) {
     statements.push(db.prepare("UPDATE coupons SET used_count=used_count+1 WHERE code=? AND EXISTS (SELECT 1 FROM coupon_redemptions WHERE order_number=?)").bind(couponCode,orderNumber));
   }
   if(pointsToRedeem>0) statements.push(db.prepare("INSERT INTO loyalty_ledger(email,points,type,reference) SELECT ?,?,'redeem',? WHERE (SELECT COALESCE(SUM(points),0) FROM loyalty_ledger WHERE email=?) >= ?").bind(loyaltyEmail,-pointsToRedeem,"redeem:"+orderNumber,loyaltyEmail,pointsToRedeem));
+  if(referralCode) statements.push(db.prepare("INSERT INTO referral_attributions(referred_email,referrer_email,code,order_number) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM orders WHERE lower(email)=?) AND NOT EXISTS (SELECT 1 FROM referral_attributions WHERE referred_email=?)").bind(email.trim().toLowerCase(),referrerEmail,referralCode,orderNumber,email.trim().toLowerCase(),email.trim().toLowerCase()));
   statements.push(insertOrder);
 
   for (const item of orderItems) {
@@ -533,6 +550,8 @@ async function createOrder(env, body) {
     couponCode: couponCode || null,
     loyaltyPointsRedeemed:pointsToRedeem,
     loyaltyDiscountAmount,
+    referralCode:referralCode||null,
+    referralDiscount,
     total,
     message: "Your Cash on Delivery order has been placed."
   }, 201);
@@ -559,6 +578,21 @@ async function ensureLoyaltyTables(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS loyalty_otps (email TEXT PRIMARY KEY, otp_hash TEXT NOT NULL, expires_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, last_sent_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS loyalty_sessions (token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, expires_at TEXT NOT NULL)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS loyalty_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, points INTEGER NOT NULL, type TEXT NOT NULL, reference TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS customer_referral_codes (code TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS referral_attributions (referred_email TEXT PRIMARY KEY, referrer_email TEXT NOT NULL, code TEXT NOT NULL, order_number TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  for (const [column,definition] of [["referral_code","TEXT"],["referral_discount","INTEGER NOT NULL DEFAULT 0"]]) {
+    try { await db.prepare("ALTER TABLE orders ADD COLUMN "+column+" "+definition).run(); }
+    catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
+  }
+}
+async function getOrCreateReferralCode(db,email) {
+  const existing=await db.prepare("SELECT code FROM customer_referral_codes WHERE email=?").bind(email).first();
+  if(existing?.code) return existing.code;
+  const digest=await sha256("ravastra-referral:"+email);
+  const code="RAV"+digest.slice(0,8).toUpperCase();
+  await db.prepare("INSERT OR IGNORE INTO customer_referral_codes(code,email) VALUES(?,?)").bind(code,email).run();
+  const row=await db.prepare("SELECT code FROM customer_referral_codes WHERE email=?").bind(email).first();
+  return row?.code||code;
 }
 async function getLoyaltySession(db, token) {
   if(!token) return null;
@@ -738,6 +772,14 @@ async function adminRoutes(request,env,url) {
       }
       return adminJson({success:true,message:"Collection request status updated.",changes:r.meta.changes,emailNotificationSent,emailNotificationError});
     }
+    if(method==="GET" && path==="/api/admin/referrals"){
+      await ensureLoyaltyTables(db);
+      const [summary,rows]=await Promise.all([
+        db.prepare("SELECT COUNT(*) AS referredCustomers,COALESCE(SUM(o.referral_discount),0) AS discountsGiven FROM referral_attributions a LEFT JOIN orders o ON o.order_number=a.order_number").first(),
+        db.prepare("SELECT a.order_number,a.referred_email,a.referrer_email,a.code,a.created_at,o.status,o.total,COALESCE((SELECT points FROM loyalty_ledger l WHERE l.reference='referral:'||o.id),0) AS reward_points FROM referral_attributions a LEFT JOIN orders o ON o.order_number=a.order_number ORDER BY a.created_at DESC LIMIT 100").all()
+      ]);
+      return adminJson({success:true,summary:summary||{},referrals:rows.results||[]});
+    }
     if(method==="GET" && path==="/api/admin/analytics"){
       await ensureOrderUpdateColumns(db);
       await ensureCollectionTable(db);
@@ -784,6 +826,18 @@ async function adminRoutes(request,env,url) {
       const r=await db.prepare("UPDATE orders SET status=?,expected_delivery_date=? WHERE id=?").bind(status,nextDate,id).run();
       let emailNotificationSent=false,emailNotificationError="";
       let loyaltyPointsEarned=Number(existing.loyalty_points_earned||0);
+      if(status==="Delivered"){
+        const referred=await db.prepare("SELECT a.referrer_email,o.id FROM referral_attributions a JOIN orders o ON o.order_number=a.order_number WHERE a.order_number=?").bind(existing.order_number).first();
+        if(referred?.referrer_email){
+          const referralEarn=await db.prepare("INSERT OR IGNORE INTO loyalty_ledger(email,points,type,reference) VALUES(?,100,'referral',?)").bind(referred.referrer_email,"referral:"+referred.id).run();
+          if(Number(referralEarn.meta?.changes||0)>0){
+            const referrerBalance=await getLoyaltyBalance(db,referred.referrer_email);
+            const owner=await db.prepare("SELECT customer_name FROM orders WHERE lower(email)=? ORDER BY created_at ASC LIMIT 1").bind(referred.referrer_email).first();
+            const referralMail=await sendCustomerEmail(env,referred.referrer_email,"RaVastra Referral Reward: 100 points earned",["Namaste "+(owner?.customer_name||"RaVastra customer")+",","","Your referral has completed a Delivered order.","You earned 100 bonus loyalty points (₹10 value).","Your current points balance is "+referrerBalance+".","Thank you for inviting someone to RaVastra!","","RaVastra Team"].join("\n"));
+            if(!referralMail.sent) console.error("REFERRAL_REWARD_EMAIL_FAILED",referralMail.error);
+          }
+        }
+      }
       if(status==="Delivered" && existing.email && loyaltyPointsEarned===0){
         const earned=Math.floor(Number(existing.total||0)/100);
         if(earned>0){
@@ -911,7 +965,8 @@ export default {
         const token=hex(crypto.getRandomValues(new Uint8Array(32)));
         const expires=new Date(Date.now()+12*60*60*1000).toISOString().replace("T"," ").slice(0,19);
         await env.DB.prepare("INSERT INTO loyalty_sessions(token_hash,email,expires_at) VALUES(?,?,?)").bind(await sha256(token),email,expires).run();
-        return json({success:true,token,email,balance:await getLoyaltyBalance(env.DB,email),message:"Email verified successfully."});
+        const referralCode=await getOrCreateReferralCode(env.DB,email);
+        return json({success:true,token,email,balance:await getLoyaltyBalance(env.DB,email),referralCode,message:"Email verified successfully."});
       }
       if (request.method === "GET" && path === "/api/loyalty/balance") {
         await ensureLoyaltyTables(env.DB);
