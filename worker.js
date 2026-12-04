@@ -535,29 +535,8 @@ async function adminRoutes(request,env,url) {
             }catch(error){
               emailNotificationError=error?.message||String(error);
             }
-          } else if(env.RESEND_API_KEY){
-            try{
-              const emailResponse=await fetch("https://api.resend.com/emails",{
-                method:"POST",
-                headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
-                body:JSON.stringify({
-                  from:env.RESEND_FROM_EMAIL || "RaVastra <onboarding@resend.dev>",
-                  to:[existing.email],
-                  ...(env.ORDER_NOTIFY_EMAIL && env.ORDER_NOTIFY_EMAIL.toLowerCase()!==existing.email.toLowerCase()?{cc:[env.ORDER_NOTIFY_EMAIL]}:{}),
-                  subject,text:emailText
-                })
-              });
-              emailNotificationSent=emailResponse.ok;
-              if(!emailResponse.ok){
-                const providerError=await emailResponse.text();
-                emailNotificationError="Email provider returned HTTP "+emailResponse.status;
-                console.error("COLLECTION_STATUS_EMAIL_FAILED",emailResponse.status,providerError);
-              }
-            }catch(error){
-              emailNotificationError=error?.message||String(error);
-            }
           } else {
-            emailNotificationError="Set GMAIL_SCRIPT_URL and GMAIL_SCRIPT_SECRET in Cloudflare.";
+            emailNotificationError="Gmail notification is not configured. Set GMAIL_SCRIPT_URL and GMAIL_SCRIPT_SECRET in Cloudflare; Resend fallback is disabled for customer status emails.";
           }
           if(emailNotificationError) console.error("COLLECTION_STATUS_EMAIL_FAILED",emailNotificationError);
         }
