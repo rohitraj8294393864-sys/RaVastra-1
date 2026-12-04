@@ -76,7 +76,7 @@ async function createProductReview(db, body) {
 }
 
 async function ensureOrderUpdateColumns(db) {
-  for (const [column,definition] of [["expected_delivery_date","TEXT"],["loyalty_points_earned","INTEGER NOT NULL DEFAULT 0"]]) {
+  for (const [column,definition] of [["expected_delivery_date","TEXT"],["loyalty_points_earned","INTEGER NOT NULL DEFAULT 0"],["loyalty_points_redeemed","INTEGER NOT NULL DEFAULT 0"]]) {
     try { await db.prepare("ALTER TABLE orders ADD COLUMN "+column+" "+definition).run(); }
     catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
   }
@@ -392,7 +392,20 @@ async function createOrder(env, body) {
     couponCode = coupon.code;
     discountAmount = coupon.discount;
   }
-  const total = subtotal - discountAmount;
+  const totalAfterCoupon = subtotal - discountAmount;
+  const pointsToRedeem=Number(body.loyaltyPointsToRedeem||0);
+  let loyaltyEmail="";
+  if(!Number.isSafeInteger(pointsToRedeem)||pointsToRedeem<0) return json({success:false,message:"Invalid loyalty points amount."},400);
+  if(pointsToRedeem>0){
+    await ensureLoyaltyTables(db);
+    const session=await getLoyaltySession(db,String(body.loyaltySessionToken||""));
+    loyaltyEmail=String(customer.email||"").trim().toLowerCase();
+    if(!session || session.email!==loyaltyEmail) return json({success:false,message:"Verify this checkout email with OTP before redeeming points."},401);
+    const balance=await getLoyaltyBalance(db,loyaltyEmail);
+    if(pointsToRedeem>balance) return json({success:false,message:"You do not have enough loyalty points."},400);
+    if(pointsToRedeem>totalAfterCoupon) return json({success:false,message:"Redeemed points cannot exceed the order amount."},400);
+  }
+  const total = totalAfterCoupon-pointsToRedeem;
 
   const orderNumber = makeOrderNumber();
 
@@ -406,9 +419,9 @@ async function createOrder(env, body) {
     INSERT INTO orders (
       order_number, customer_name, phone, email,
       address, city, state, pincode,
-      payment_method, subtotal, total, coupon_code, discount_amount
+      payment_method, subtotal, total, coupon_code, discount_amount, loyalty_points_redeemed
     )
-    SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'COD', ?, ?, ?, ?
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'COD', ?, ?, ?, ?, ?
     WHERE
       (SELECT COUNT(*) FROM products
        WHERE id IN (${placeholders})) = ?
@@ -416,19 +429,23 @@ async function createOrder(env, body) {
         SELECT 1 FROM products
         WHERE ${stockConditions}
       )
+      AND (? = 0 OR EXISTS (SELECT 1 FROM loyalty_ledger WHERE reference=? AND email=? AND points=?))
   `).bind(
     orderNumber, name, phone, email,
     address, city, state, pincode,
-    subtotal, total, couponCode || null, discountAmount,
+    subtotal, total, couponCode || null, discountAmount, pointsToRedeem,
     ...productIds,
     productIds.length,
-    ...productIds.flatMap(id => [id, quantities.get(id)])
+    ...productIds.flatMap(id => [id, quantities.get(id)]),
+    pointsToRedeem,"redeem:"+orderNumber,loyaltyEmail,-pointsToRedeem
   );
 
   // All statements are submitted as one D1 batch.
   // If an order cannot be inserted, the order-item
   // foreign key prevents a partial order from being saved.
-  const statements = [insertOrder];
+  const statements = [];
+  if(pointsToRedeem>0) statements.push(db.prepare("INSERT INTO loyalty_ledger(email,points,type,reference) SELECT ?,?,'redeem',? WHERE (SELECT COALESCE(SUM(points),0) FROM loyalty_ledger WHERE email=?) >= ?").bind(loyaltyEmail,-pointsToRedeem,"redeem:"+orderNumber,loyaltyEmail,pointsToRedeem));
+  statements.push(insertOrder);
 
   for (const item of orderItems) {
     statements.push(
@@ -483,6 +500,7 @@ async function createOrder(env, body) {
     subtotal,
     discountAmount,
     couponCode: couponCode || null,
+    loyaltyPointsRedeemed:pointsToRedeem,
     total,
     message: "Your Cash on Delivery order has been placed."
   }, 201);
@@ -504,6 +522,19 @@ const verifyPassword = async (password, stored) => {
   const key = await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:100000,hash:"SHA-256"},key,256);
   return hex(bits)===expected;
+};
+async function ensureLoyaltyTables(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS loyalty_otps (email TEXT PRIMARY KEY, otp_hash TEXT NOT NULL, expires_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, last_sent_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS loyalty_sessions (token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, expires_at TEXT NOT NULL)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS loyalty_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, points INTEGER NOT NULL, type TEXT NOT NULL, reference TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
+async function getLoyaltySession(db, token) {
+  if(!token) return null;
+  return await db.prepare("SELECT email FROM loyalty_sessions WHERE token_hash=? AND expires_at > CURRENT_TIMESTAMP").bind(await sha256(token)).first();
+}
+async function getLoyaltyBalance(db,email) {
+  const row=await db.prepare("SELECT COALESCE(SUM(points),0) AS balance FROM loyalty_ledger WHERE email=?").bind(email).first();
+  return Math.max(0,Number(row?.balance||0));
 };
 const cookieToken = request => (request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("rv_admin="))?.slice(9)||"";
 const adminAuth = async (request, db) => {
@@ -663,18 +694,30 @@ async function adminRoutes(request,env,url) {
       if(!["New","Confirmed","Processing","Shipped","Delivered","Cancelled"].includes(status)) return adminJson({success:false,message:"Invalid order status."},400);
       if(deliveryDate && !/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate)) return adminJson({success:false,message:"Enter a valid expected delivery date."},400);
       const id=Number(orderMatch[1]);
-      const existing=await db.prepare("SELECT order_number,customer_name,email,status,expected_delivery_date FROM orders WHERE id=?").bind(id).first();
+      await ensureLoyaltyTables(db);
+      const existing=await db.prepare("SELECT id,order_number,customer_name,email,status,expected_delivery_date,total,loyalty_points_earned FROM orders WHERE id=?").bind(id).first();
       if(!existing) return adminJson({success:false,message:"Order not found."},404);
       const nextDate=deliveryDate || existing.expected_delivery_date || null;
       const r=await db.prepare("UPDATE orders SET status=?,expected_delivery_date=? WHERE id=?").bind(status,nextDate,id).run();
       let emailNotificationSent=false,emailNotificationError="";
+      let loyaltyPointsEarned=Number(existing.loyalty_points_earned||0);
+      if(status==="Delivered" && existing.status!=="Delivered" && existing.email && loyaltyPointsEarned===0){
+        loyaltyPointsEarned=Math.floor(Number(existing.total||0)/100);
+        if(loyaltyPointsEarned>0){
+          await db.prepare("INSERT OR IGNORE INTO loyalty_ledger(email,points,type,reference) VALUES(?,?,'earn',?)").bind(String(existing.email).trim().toLowerCase(),loyaltyPointsEarned,"earn:"+id).run();
+          await db.prepare("UPDATE orders SET loyalty_points_earned=? WHERE id=?").bind(loyaltyPointsEarned,id).run();
+          const balance=await getLoyaltyBalance(db,String(existing.email).trim().toLowerCase());
+          const pointsMail=await sendCustomerEmail(env,existing.email,"RaVastra Rewards: "+loyaltyPointsEarned+" points earned",["Namaste "+existing.customer_name+",","","Your order "+existing.order_number+" has been delivered. Thank you!","You earned "+loyaltyPointsEarned+" loyalty points.","Your current points balance is "+balance+".","1 point = ₹1 and you can redeem points on your next order after email OTP verification.","","RaVastra Team"].join("\n"));
+          if(!pointsMail.sent) console.error("LOYALTY_POINTS_EMAIL_FAILED",pointsMail.error);
+        }
+      }
       if(existing.email && (existing.status!==status || existing.expected_delivery_date!==nextDate)){
         const messages={New:["Order received","We have received your RaVastra order."],Confirmed:["Order confirmed","Your RaVastra order is confirmed and we are preparing it."],Processing:["Order is being prepared","Your order is now being processed."],Shipped:["Your order is out for delivery","Your RaVastra order has been shipped and is on its way."],Delivered:["Your order has been delivered","Your RaVastra order has been marked as delivered. Thank you for shopping with RaVastra!"],Cancelled:["Order cancelled","Your RaVastra order has been cancelled. Please contact our team if you need help."]};
         const copy=messages[status];
         const mail=await sendCustomerEmail(env,existing.email,"RaVastra: "+copy[0]+" — "+existing.order_number,["Namaste "+existing.customer_name+",","",copy[1],"","Order number: "+existing.order_number,"Previous status: "+existing.status,"Current status: "+status,"Expected delivery date: "+(nextDate||"To be confirmed"),"","Thank you,","RaVastra Team"].join("\n"));
         emailNotificationSent=mail.sent;emailNotificationError=mail.error;
       } else if(!existing.email) emailNotificationError="Customer did not provide an email address.";
-      return adminJson({success:true,changes:r.meta?.changes||0,emailNotificationSent,emailNotificationError,expectedDeliveryDate:nextDate});
+      return adminJson({success:true,changes:r.meta?.changes||0,emailNotificationSent,emailNotificationError,expectedDeliveryDate:nextDate,loyaltyPointsEarned});
     }
     return adminJson({success:false,message:"Admin route not found."},404);
   }
@@ -742,12 +785,54 @@ export default {
         return await createCollection(env, formData);
       }
 
+      if (request.method === "POST" && path === "/api/loyalty/send-otp") {
+        await ensureLoyaltyTables(env.DB);
+        const body=await request.json(),email=String(body.email||"").trim().toLowerCase();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({success:false,message:"Enter a valid email address."},400);
+        const old=await env.DB.prepare("SELECT last_sent_at FROM loyalty_otps WHERE email=?").bind(email).first();
+        if(old && Date.now()-Date.parse(old.last_sent_at+" UTC")<60000) return json({success:false,message:"Please wait one minute before requesting another OTP."},429);
+        const otp=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
+        const otpHash=await sha256(email+":"+otp+":"+String(env.GMAIL_SCRIPT_SECRET||""));
+        const expires=new Date(Date.now()+10*60*1000).toISOString().replace("T"," ").slice(0,19);
+        await env.DB.prepare("INSERT INTO loyalty_otps(email,otp_hash,expires_at,attempts,last_sent_at) VALUES(?,?,?,0,CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET otp_hash=excluded.otp_hash,expires_at=excluded.expires_at,attempts=0,last_sent_at=CURRENT_TIMESTAMP").bind(email,otpHash,expires).run();
+        const mail=await sendCustomerEmail(env,email,"Your RaVastra Loyalty OTP",["Your RaVastra verification code is: "+otp,"","This code expires in 10 minutes. Do not share it with anyone.","If you did not request this code, you can ignore this email.","","RaVastra Team"].join("\n"));
+        if(!mail.sent){await env.DB.prepare("DELETE FROM loyalty_otps WHERE email=?").bind(email).run();return json({success:false,message:"OTP email could not be sent: "+mail.error},502);}
+        return json({success:true,message:"OTP sent to your email. It is valid for 10 minutes."});
+      }
+      if (request.method === "POST" && path === "/api/loyalty/verify-otp") {
+        await ensureLoyaltyTables(env.DB);
+        const body=await request.json(),email=String(body.email||"").trim().toLowerCase(),otp=String(body.otp||"").trim();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^\d{6}$/.test(otp)) return json({success:false,message:"Enter your email and 6-digit OTP."},400);
+        const row=await env.DB.prepare("SELECT otp_hash,expires_at,attempts FROM loyalty_otps WHERE email=?").bind(email).first();
+        if(!row || row.expires_at<=new Date().toISOString().replace("T"," ").slice(0,19) || Number(row.attempts)>=5){
+          await env.DB.prepare("DELETE FROM loyalty_otps WHERE email=?").bind(email).run();
+          return json({success:false,message:"OTP expired or unavailable. Request a new OTP."},400);
+        }
+        const candidate=await sha256(email+":"+otp+":"+String(env.GMAIL_SCRIPT_SECRET||""));
+        if(candidate!==row.otp_hash){
+          await env.DB.prepare("UPDATE loyalty_otps SET attempts=attempts+1 WHERE email=?").bind(email).run();
+          return json({success:false,message:"Incorrect OTP. Please check and try again."},400);
+        }
+        await env.DB.prepare("DELETE FROM loyalty_otps WHERE email=?").bind(email).run();
+        const token=hex(crypto.getRandomValues(new Uint8Array(32)));
+        const expires=new Date(Date.now()+12*60*60*1000).toISOString().replace("T"," ").slice(0,19);
+        await env.DB.prepare("INSERT INTO loyalty_sessions(token_hash,email,expires_at) VALUES(?,?,?)").bind(await sha256(token),email,expires).run();
+        return json({success:true,token,email,balance:await getLoyaltyBalance(env.DB,email),message:"Email verified successfully."});
+      }
+      if (request.method === "GET" && path === "/api/loyalty/balance") {
+        await ensureLoyaltyTables(env.DB);
+        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+        const session=await getLoyaltySession(env.DB,token);
+        if(!session) return json({success:false,message:"Please verify your email with OTP again."},401);
+        return json({success:true,email:session.email,balance:await getLoyaltyBalance(env.DB,session.email)});
+      }
+
       if (request.method === "GET" && path === "/api/orders/track") {
         const orderNumber=String(url.searchParams.get("orderNumber")||"").trim();
         const phone=String(url.searchParams.get("phone")||"").replace(/\s/g,"");
         if(!orderNumber||! /^[6-9]\d{9}$/.test(phone)) return json({success:false,message:"Enter a valid order number and 10-digit mobile number."},400);
         await ensureOrderUpdateColumns(env.DB);
-        const order=await env.DB.prepare("SELECT id,order_number,status,total,created_at,expected_delivery_date,loyalty_points_earned FROM orders WHERE order_number=? AND phone=?").bind(orderNumber,phone).first();
+        const order=await env.DB.prepare("SELECT id,order_number,status,total,created_at,expected_delivery_date,loyalty_points_earned,loyalty_points_redeemed FROM orders WHERE order_number=? AND phone=?").bind(orderNumber,phone).first();
         if(!order) return json({success:false,message:"Order not found. Please check your order number and mobile number."},404);
         const rows=await env.DB.prepare("SELECT product_name,quantity,unit_price FROM order_items WHERE order_id=? ORDER BY id").bind(order.id).all();
         return json({success:true,order,items:rows.results||[]});
