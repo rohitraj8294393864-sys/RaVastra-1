@@ -58,6 +58,52 @@ async function createCollection(db, body) {
   }, 201);
 }
 
+async function sendOrderNotification(env, details) {
+  if (!env.RESEND_API_KEY || !env.ORDER_NOTIFY_EMAIL) return;
+
+  const itemLines = details.items.map(item =>
+    `- ${item.name} x ${item.quantity} = INR ${item.price * item.quantity}`
+  ).join("\n");
+
+  const message = [
+    "A new RaVastra Cash on Delivery order has been placed.",
+    "",
+    `Order: ${details.orderNumber}`,
+    `Customer: ${details.name}`,
+    `Phone: ${details.phone}`,
+    `Email: ${details.email || "Not provided"}`,
+    `Address: ${details.address}, ${details.city}, ${details.state} - ${details.pincode}`,
+    "",
+    "Items:",
+    itemLines,
+    "",
+    `Total: INR ${details.total}`,
+    "Payment: Cash on Delivery"
+  ].join("\n");
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: "RaVastra <onboarding@resend.dev>",
+        to: [env.ORDER_NOTIFY_EMAIL],
+        subject: `New RaVastra order ${details.orderNumber}`,
+        text: message
+      })
+    });
+
+    if (!response.ok) {
+      console.error("ORDER_EMAIL_FAILED", response.status, await response.text());
+    }
+  } catch (error) {
+    console.error("ORDER_EMAIL_FAILED", error?.message || String(error));
+  }
+}
+
 async function createOrder(db, body) {
   const customer = body.customer || body;
 
@@ -251,6 +297,11 @@ async function createOrder(db, body) {
       message: "Order could not be completed. Please check stock and try again."
     }, 409);
   }
+
+  await sendOrderNotification(env, {
+    orderNumber, name, phone, email, address, city, state, pincode,
+    items: orderItems, total: subtotal
+  });
 
   return json({
     success: true,
