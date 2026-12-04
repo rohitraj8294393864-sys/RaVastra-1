@@ -421,6 +421,8 @@ async function createOrder(env, body) {
   if(referralCode){
     const buyerEmail=email.trim().toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) return json({success:false,message:"Enter your email to use a referral code."},400);
+    const referralSession=await getLoyaltySession(db,String(body.loyaltySessionToken||""));
+    if(!referralSession || referralSession.email!==buyerEmail) return json({success:false,message:"Verify your checkout email with OTP before using a referral code."},401);
     const referrer=await db.prepare("SELECT email FROM customer_referral_codes WHERE code=?").bind(referralCode).first();
     if(!referrer) return json({success:false,message:"Referral code is invalid."},400);
     referrerEmail=String(referrer.email||"").toLowerCase();
@@ -589,7 +591,7 @@ async function getOrCreateReferralCode(db,email) {
   const existing=await db.prepare("SELECT code FROM customer_referral_codes WHERE email=?").bind(email).first();
   if(existing?.code) return existing.code;
   const digest=await sha256("ravastra-referral:"+email);
-  const code="RAV"+digest.slice(0,8).toUpperCase();
+  const code="RAV"+Array.from(crypto.getRandomValues(new Uint8Array(4))).map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
   await db.prepare("INSERT OR IGNORE INTO customer_referral_codes(code,email) VALUES(?,?)").bind(code,email).run();
   const row=await db.prepare("SELECT code FROM customer_referral_codes WHERE email=?").bind(email).first();
   return row?.code||code;
