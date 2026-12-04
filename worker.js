@@ -20,11 +20,20 @@ async function ensureReviewsTable(db) {
     )
   `).run();
 }
+async function ensureProductSaleColumn(db) {
+  try {
+    await db.prepare("ALTER TABLE products ADD COLUMN sale_price INTEGER").run();
+  } catch (error) {
+    if (!String(error?.message || error).toLowerCase().includes("duplicate column")) throw error;
+  }
+}
+
 async function getProducts(db) {
+  await ensureProductSaleColumn(db);
   await ensureReviewsTable(db);
   const result = await db.prepare(`
     SELECT p.id, p.name, p.description, p.category, p.materials,
-           p.price, p.image, p.stock, p.active,
+           p.price, p.sale_price, p.image, p.stock, p.active,
            COALESCE(ROUND(AVG(r.rating), 1), 0) AS rating_average,
            COUNT(r.id) AS rating_count,
            (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.product_id = p.id) AS units_sold,
@@ -306,7 +315,9 @@ async function createOrder(env, body) {
       }, 409);
     }
 
-    const price = Number(product.price);
+    const regularPrice = Number(product.price);
+    const salePrice = Number(product.sale_price);
+    const price = Number.isSafeInteger(salePrice) && salePrice > 0 && salePrice < regularPrice ? salePrice : regularPrice;
 
     if (!Number.isSafeInteger(price) || price < 0) {
       return json({
@@ -485,20 +496,25 @@ async function adminRoutes(request,env,url) {
     }
     if(method==="GET" && path==="/api/admin/me") return adminJson({success:true,username:admin.username});
     if(method==="GET" && path==="/api/admin/products"){
-      const r=await db.prepare("SELECT id,name,description,category,materials,price,image,stock,active,created_at FROM products ORDER BY created_at DESC").all();
+      await ensureProductSaleColumn(db);
+      const r=await db.prepare("SELECT id,name,description,category,materials,price,sale_price,image,stock,active,created_at FROM products ORDER BY created_at DESC").all();
       return adminJson({success:true,products:r.results||[]});
     }
     if(method==="POST" && path==="/api/admin/products"){
-      const b=await request.json(), name=String(b.name||"").trim(), category=String(b.category||"").trim(), price=Number(b.price), stock=Number(b.stock);
+      await ensureProductSaleColumn(db);
+      const b=await request.json(), name=String(b.name||"").trim(), category=String(b.category||"").trim(), price=Number(b.price), stock=Number(b.stock), salePrice=b.sale_price==null||b.sale_price===""?null:Number(b.sale_price);
       if(!name||!category||!Number.isSafeInteger(price)||price<0||!Number.isInteger(stock)||stock<0) return adminJson({success:false,message:"Name, category, valid price and stock are required."},400);
-      await db.prepare("INSERT INTO products(name,description,category,materials,price,image,stock,active) VALUES(?,?,?,?,?,?,?,?)").bind(name,String(b.description||""),category,String(b.materials||""),price,String(b.image||""),stock,b.active===false?0:1).run();
+      if(salePrice!==null&&(!Number.isSafeInteger(salePrice)||salePrice<=0||salePrice>=price)) return adminJson({success:false,message:"Sale price must be greater than 0 and lower than the regular price."},400);
+      await db.prepare("INSERT INTO products(name,description,category,materials,price,sale_price,image,stock,active) VALUES(?,?,?,?,?,?,?,?,?)").bind(name,String(b.description||""),category,String(b.materials||""),price,salePrice,String(b.image||""),stock,b.active===false?0:1).run();
       return adminJson({success:true,message:"Product added."},201);
     }
     const productMatch=path.match(/^\/api\/admin\/products\/(\d+)$/);
     if(productMatch && method==="PUT"){
-      const id=Number(productMatch[1]), b=await request.json(), name=String(b.name||"").trim(), category=String(b.category||"").trim(), price=Number(b.price), stock=Number(b.stock);
+      await ensureProductSaleColumn(db);
+      const id=Number(productMatch[1]), b=await request.json(), name=String(b.name||"").trim(), category=String(b.category||"").trim(), price=Number(b.price), stock=Number(b.stock), salePrice=b.sale_price==null||b.sale_price===""?null:Number(b.sale_price);
       if(!name||!category||!Number.isSafeInteger(price)||price<0||!Number.isInteger(stock)||stock<0) return adminJson({success:false,message:"Invalid product fields."},400);
-      const r=await db.prepare("UPDATE products SET name=?,description=?,category=?,materials=?,price=?,image=?,stock=?,active=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(name,String(b.description||""),category,String(b.materials||""),price,String(b.image||""),stock,b.active===false?0:1,id).run();
+      if(salePrice!==null&&(!Number.isSafeInteger(salePrice)||salePrice<=0||salePrice>=price)) return adminJson({success:false,message:"Sale price must be greater than 0 and lower than the regular price."},400);
+      const r=await db.prepare("UPDATE products SET name=?,description=?,category=?,materials=?,price=?,sale_price=?,image=?,stock=?,active=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(name,String(b.description||""),category,String(b.materials||""),price,salePrice,String(b.image||""),stock,b.active===false?0:1,id).run();
       return adminJson({success:true,changes:r.meta?.changes||0});
     }
     if(productMatch && method==="DELETE"){
