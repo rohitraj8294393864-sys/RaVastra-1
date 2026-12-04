@@ -246,6 +246,7 @@ async function checkCoupon(db, code, amount) {
 async function createOrder(env, body) {
   const db = env.DB;
   await ensureProductSaleColumn(db);
+  await ensureCouponTable(db);
   const customer = body.customer || body;
 
   const name = String(customer.name || customer.customer_name || "").trim();
