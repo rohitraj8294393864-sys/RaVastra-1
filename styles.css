@@ -248,3 +248,19 @@ body.no-scroll { overflow: hidden; }
   .checkout-actions { flex-direction: column-reverse; }
   .checkout-actions button { width: 100%; }
 }
+
+.product-rating-summary,.detail-rating-summary{font-size:12px;color:#9a8050;margin-top:7px}
+.reviews-panel{border-top:1px solid var(--line);margin-top:30px;padding-top:22px}
+.reviews-panel>h3{font:24px var(--serif);color:var(--green);margin:0 0 15px}
+.customer-review{padding:13px 0;border-bottom:1px solid var(--line)}
+.review-stars{color:#b18a3b;letter-spacing:2px;margin-bottom:4px}
+.customer-review strong{font-size:12px;color:var(--green)}
+.customer-review p{font-size:13px;color:var(--muted);margin:5px 0}
+.customer-review small,.no-reviews{font-size:10px;color:var(--muted)}
+.review-form{display:grid;gap:12px;margin-top:20px;max-width:520px}
+.review-form h4{font:18px var(--serif);color:var(--green);margin:0}
+.review-form label{display:grid;gap:6px;font-size:11px;color:#59625b}
+.review-form input,.review-form select,.review-form textarea{width:100%;border:1px solid var(--line);padding:11px;background:var(--cream);border-radius:2px;font:12px var(--sans)}
+.review-form .primary-button{justify-self:start}
+.review-message{font-size:12px;color:var(--green);margin:0}
+@media(max-width:680px){.reviews-panel{margin-top:20px}.review-form{max-width:100%}}
