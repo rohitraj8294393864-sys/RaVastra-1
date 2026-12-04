@@ -605,7 +605,7 @@ async function adminRoutes(request,env,url) {
       const status=String(body.status||"");
       const pickupDate=String(body.pickupDate||"").trim();
       if(!["Pending","Accepted","Collected","Completed","Rejected"].includes(status)) return adminJson({success:false,message:"Invalid collection request status."},400);
-      if(pickupDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(pickupDate)) return adminJson({success:false,message:"Enter a valid pickup date."},400);
+      if(pickupDate && !/^\d{4}-\d{2}-\d{2}$/.test(pickupDate)) return adminJson({success:false,message:"Enter a valid pickup date."},400);
       const requestId=Number(collectionMatch[1]);
       const existing=await db.prepare("SELECT request_number,customer_name,phone,email,material,address,status,pickup_date FROM collection_requests WHERE id=?").bind(requestId).first();
       if(!existing) return adminJson({success:false,message:"Collection request not found."},404);
@@ -661,7 +661,7 @@ async function adminRoutes(request,env,url) {
       const status=String(body.status||"");
       const deliveryDate=String(body.expectedDeliveryDate||"").trim();
       if(!["New","Confirmed","Processing","Shipped","Delivered","Cancelled"].includes(status)) return adminJson({success:false,message:"Invalid order status."},400);
-      if(deliveryDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(deliveryDate)) return adminJson({success:false,message:"Enter a valid expected delivery date."},400);
+      if(deliveryDate && !/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate)) return adminJson({success:false,message:"Enter a valid expected delivery date."},400);
       const id=Number(orderMatch[1]);
       const existing=await db.prepare("SELECT order_number,customer_name,email,status,expected_delivery_date FROM orders WHERE id=?").bind(id).first();
       if(!existing) return adminJson({success:false,message:"Order not found."},404);
