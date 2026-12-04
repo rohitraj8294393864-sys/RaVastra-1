@@ -17,7 +17,7 @@
 </section>
 <section id="dashboard" hidden>
 <div class="welcome"><div><p class="eyebrow">RAVASTRA STORE MANAGEMENT</p><h1>Dashboard</h1><p>Manage catalogue and customer orders.</p></div><button id="refresh">Refresh data</button></div>
-<nav class="tabs"><button data-tab="products" class="selected">Products</button><button data-tab="orders">Orders</button><button data-tab="collections">Give Waste requests</button></nav>
+<nav class="tabs"><button data-tab="products" class="selected">Products</button><button data-tab="orders">Orders</button><button data-tab="collections">Give Waste requests</button><button data-tab="coupons">Coupons</button></nav>
 <section id="productsSection" class="panel">
 <h2>Products</h2><form id="productForm" class="product-form">
 <input type="hidden" name="id"><label>Product name<input name="name" required maxlength="120"></label>
@@ -31,6 +31,17 @@
 </section>
 <section id="ordersSection" class="panel" hidden><h2>Customer orders</h2><p>Update order progress, set an expected delivery date, and send a WhatsApp update.</p><p id="orderMessage" class="message"></p><div id="orderList" class="table-wrap"></div></section>
 <section id="collectionsSection" class="panel" hidden><h2>Give Waste collection requests</h2><p>Review requests, set the pickup date, and send a WhatsApp update.</p><div id="collectionSummary" class="collection-summary"></div><div class="collection-tools"><label>Search requests<input id="collectionSearch" type="search" placeholder="Search request, name, phone or material"></label><label>Filter status<select id="collectionStatusFilter"><option value="">All statuses</option><option>Pending</option><option>Accepted</option><option>Collected</option><option>Completed</option><option>Rejected</option></select></label></div><p id="collectionMessage" class="message" aria-live="polite"></p><div id="collectionList" class="table-wrap"></div><p class="hint">Customer photos are currently sent to the admin email as attachments; they are not stored in this dashboard yet.</p></section>
+<section id="couponsSection" class="panel" hidden>
+<h2>Coupon management</h2><p>Create and manage discount codes for customer checkout.</p>
+<form id="couponForm" class="product-form">
+<label>Coupon code<input name="code" required maxlength="30" pattern="[A-Za-z0-9_-]{3,30}" placeholder="RAVASTRA15"></label>
+<label>Discount (%)<input name="discount_percent" type="number" min="1" max="90" step="1" required value="10"></label>
+<label>Minimum order (₹)<input name="minimum_order" type="number" min="0" step="1" required value="500"></label>
+<label>Expiry date<input name="expires_on" type="date" required></label>
+<label class="check"><input name="active" type="checkbox" checked> Active on checkout</label>
+<div class="actions wide"><button type="submit" id="saveCoupon">Create coupon</button><button type="button" class="secondary" id="clearCoupon">Clear form</button></div>
+</form><p id="couponMessage" class="message" aria-live="polite"></p><div id="couponList" class="table-wrap"></div>
+</section>
 </section>
 </main>
 <footer>RaVastra • Private administration</footer>
