@@ -433,3 +433,20 @@ body.no-scroll { overflow: hidden; }
  .details-link{text-align:center}
  .product-rating-summary{font-size:9px}
 }
+
+
+/* Amazon-style catalogue search and filters */
+.catalogue-controls{display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 6px}
+.catalogue-controls label{display:flex;align-items:center;gap:7px;color:#65504c;font-size:12px;font-weight:600}
+.catalogue-controls select{min-height:38px;border:1px solid #dfd1cc;border-radius:7px;background:#fff;padding:0 30px 0 11px;color:#302522;font:12px var(--sans)}
+.catalogue-controls .stock-filter{gap:6px;font-weight:500}
+.catalogue-controls input{accent-color:#811d32;width:16px;height:16px}
+.catalogue-results{margin:5px 0 12px;text-align:right;color:#81716c;font-size:11px}
+#productSearch{min-width:0}
+@media(max-width:680px){
+ .catalogue-controls{justify-content:flex-start;gap:8px;margin:10px 0 4px}
+ .catalogue-controls label{font-size:10px}
+ .catalogue-controls select{min-height:35px;max-width:145px;padding:0 22px 0 8px;font-size:10px}
+ .catalogue-controls .stock-filter{width:100%}
+ .catalogue-results{text-align:left;margin:4px 0 10px}
+}
