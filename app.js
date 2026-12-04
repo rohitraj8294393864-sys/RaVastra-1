@@ -286,7 +286,7 @@ async function submitCollection(event){
     const response=await fetch(`${API}/collections`,{method:"POST",body:new FormData(form)});
     const result=await response.json();
     if(!response.ok)throw new Error(result.message||"Request could not be submitted.");
-    message.textContent="Request received! Your request ID: "+(result.requestNumber||"Submitted")+". We will contact you soon.";
+    message.textContent=result.notificationSent ? "Request received! Email notification sent to RaVastra. Request ID: "+(result.requestNumber||"Submitted")+"." : "Request saved, but email notification failed. Request ID: "+(result.requestNumber||"Submitted")+". Please contact RaVastra.";
     form.reset();
   }catch(error){message.textContent=error.message||"Collection request could not be submitted. Please try again.";}
   finally{button.disabled=false;button.textContent="Send collection request ↗";}
