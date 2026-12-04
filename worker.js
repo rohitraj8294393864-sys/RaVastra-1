@@ -8,16 +8,57 @@ const json = (data, status = 200) =>
 const makeOrderNumber = () =>
   "RV" + Date.now().toString() + Math.random().toString(36).slice(2, 6).toUpperCase();
 
+async function ensureReviewsTable(db) {
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS product_reviews (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL,
+      customer_name TEXT NOT NULL,
+      rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      review TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+}
 async function getProducts(db) {
+  await ensureReviewsTable(db);
   const result = await db.prepare(`
-    SELECT id, name, description, category, materials,
-           price, image, stock, active
-    FROM products
-    WHERE active = 1
-    ORDER BY created_at DESC
+    SELECT p.id, p.name, p.description, p.category, p.materials,
+           p.price, p.image, p.stock, p.active,
+           COALESCE(ROUND(AVG(r.rating), 1), 0) AS rating_average,
+           COUNT(r.id) AS rating_count
+    FROM products p
+    LEFT JOIN product_reviews r ON r.product_id = p.id
+    WHERE p.active = 1
+    GROUP BY p.id
+    ORDER BY p.created_at DESC
   `).all();
-
   return result.results || [];
+}
+async function getProductReviews(db, productId) {
+  await ensureReviewsTable(db);
+  const product = await db.prepare("SELECT id FROM products WHERE id=? AND active=1").bind(productId).first();
+  if (!product) return json({success:false,message:"Product not found."},404);
+  const [rows, summary] = await Promise.all([
+    db.prepare("SELECT id,customer_name,rating,review,created_at FROM product_reviews WHERE product_id=? ORDER BY created_at DESC LIMIT 50").bind(productId).all(),
+    db.prepare("SELECT COALESCE(ROUND(AVG(rating),1),0) AS average,COUNT(*) AS count FROM product_reviews WHERE product_id=?").bind(productId).first()
+  ]);
+  return json({success:true,reviews:rows.results||[],average:Number(summary?.average||0),count:Number(summary?.count||0)});
+}
+async function createProductReview(db, body) {
+  await ensureReviewsTable(db);
+  const productId=Number(body.productId);
+  const name=String(body.name||"").trim().slice(0,80);
+  const rating=Number(body.rating);
+  const review=String(body.review||"").trim().slice(0,500);
+  if(!Number.isInteger(productId)||productId<1||!name||!Number.isInteger(rating)||rating<1||rating>5||!review){
+    return json({success:false,message:"Please provide your name, a 1-5 star rating and a review."},400);
+  }
+  const product=await db.prepare("SELECT id FROM products WHERE id=? AND active=1").bind(productId).first();
+  if(!product)return json({success:false,message:"Product not found."},404);
+  await db.prepare("INSERT INTO product_reviews(product_id,customer_name,rating,review) VALUES(?,?,?,?)").bind(productId,name,rating,review).run();
+  const summary=await db.prepare("SELECT ROUND(AVG(rating),1) AS average,COUNT(*) AS count FROM product_reviews WHERE product_id=?").bind(productId).first();
+  return json({success:true,message:"Thank you! Your rating has been submitted.",average:Number(summary?.average||0),count:Number(summary?.count||0)},201);
 }
 
 async function createCollection(env, formData) {
@@ -468,6 +509,16 @@ export default {
           success: true,
           products
         });
+      }
+
+      if (request.method === "GET" && path === "/api/reviews") {
+        const productId=Number(url.searchParams.get("productId"));
+        if(!Number.isInteger(productId)||productId<1) return json({success:false,message:"Valid productId is required."},400);
+        return await getProductReviews(env.DB,productId);
+      }
+      if (request.method === "POST" && path === "/api/reviews") {
+        const body=await request.json();
+        return await createProductReview(env.DB,body);
       }
 
       if (request.method === "POST" && path === "/api/collections") {
