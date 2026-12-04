@@ -17,8 +17,9 @@
 </section>
 <section id="dashboard" hidden>
 <div class="welcome"><div><p class="eyebrow">RAVASTRA STORE MANAGEMENT</p><h1>Dashboard</h1><p>Manage catalogue and customer orders.</p></div><button id="refresh">Refresh data</button></div>
-<nav class="tabs"><button data-tab="products" class="selected">Products</button><button data-tab="orders">Orders</button><button data-tab="collections">Give Waste requests</button><button data-tab="coupons">Coupons</button></nav>
-<section id="productsSection" class="panel">
+<nav class="tabs"><button data-tab="analytics" class="selected">Analytics</button><button data-tab="products">Products</button><button data-tab="orders">Orders</button><button data-tab="collections">Give Waste requests</button><button data-tab="coupons">Coupons</button></nav>
+<section id="analyticsSection" class="panel"><h2>Store analytics</h2><p>Live overview of orders, delivered revenue and product performance.</p><div id="analyticsSummary" class="analytics-grid"></div><div class="analytics-columns"><div><h3>Top-selling products</h3><div id="analyticsTopProducts" class="table-wrap"></div></div><div><h3>Recent orders</h3><div id="analyticsRecentOrders" class="table-wrap"></div></div></div><p id="analyticsMessage" class="message" aria-live="polite"></p></section>
+<section id="productsSection" class="panel" hidden>
 <h2>Products</h2><form id="productForm" class="product-form">
 <input type="hidden" name="id"><label>Product name<input name="name" required maxlength="120"></label>
 <label>Category<select name="category"><option>Bags & Accessories</option><option>Home Decor</option><option>Stationery</option><option>Statues & Idols</option><option>Other</option></select></label>
