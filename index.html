@@ -94,13 +94,16 @@
       <div class="collection-copy">
         <p class="eyebrow">GIVE MATERIALS A SECOND LIFE</p>
         <h2>Have reusable material? <em>Let's talk.</em></h2>
-        <p>Tell us what material you would like to contribute. Our team will review the request and contact you about collection possibilities. Acceptance is subject to material and location.</p>
+        <p>Have old, unused or reusable items? Share their details and a photo. Our team will review your request and contact you about collection possibilities. Acceptance is subject to material and location.</p>
       </div>
       <form id="collectionForm" class="collection-form">
         <label>Your name<input name="name" required placeholder="Enter your name"></label>
         <label>Phone number<input name="phone" required type="tel" pattern="[0-9+\-\s]{8,16}" placeholder="Your contact number"></label>
-        <label>Material type<select name="material" required><option value="">Choose material</option><option>Fabric / clothes</option><option>Paper / cardboard</option><option>Plastic</option><option>Metal</option><option>Wood</option><option>Other</option></select></label>
-        <label>Pickup address<textarea name="address" required rows="3" placeholder="Enter your area and address"></textarea></label>
+        <label>Material type<select name="material" required><option value="">Choose material</option><option>Fabric / clothes</option><option>Paper / cardboard</option><option>Plastic</option><option>Metal</option><option>Wood</option><option>Old items / reusable goods</option><option>Other</option></select></label>
+        <label>Approximate quantity<input name="quantity" maxlength="80" placeholder="e.g. 5 kg, 2 bags, 3 items"></label>
+        <label class="collection-wide">Item details<textarea name="description" rows="3" maxlength="500" placeholder="Tell us what the item is and its condition"></textarea></label>
+        <label class="collection-wide">Upload item photo (optional)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WEBP · Maximum 2.5 MB</small></label>
+        <label class="collection-wide">Pickup address<textarea name="address" required rows="3" placeholder="Enter your area and full address"></textarea></label>
         <button class="primary-button" type="submit">Send collection request ↗</button>
         <p id="collectionMessage" class="form-message" aria-live="polite"></p>
       </form>
