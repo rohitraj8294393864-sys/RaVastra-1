@@ -463,7 +463,7 @@ export default {
 
       if (request.method === "POST" && path === "/api/orders") {
         const body = await request.json();
-        return await createOrder(env.DB, body);
+        return await createOrder(env, body);
       }
 
       // Serve static storefront and admin assets after API routes.
