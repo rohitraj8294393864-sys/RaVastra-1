@@ -587,6 +587,9 @@ async function ensureLoyaltyTables(db) {
     catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
   }
 }
+async function ensureCustomerProfileTable(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS customer_profiles (email TEXT PRIMARY KEY, full_name TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT '', pincode TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
 async function getOrCreateReferralCode(db,email) {
   const existing=await db.prepare("SELECT code FROM customer_referral_codes WHERE email=?").bind(email).first();
   if(existing?.code) return existing.code;
@@ -980,6 +983,27 @@ export default {
         return json({success:true,email:session.email,balance:await getLoyaltyBalance(env.DB,session.email)});
       }
 
+      if (request.method === "PUT" && path === "/api/customer/profile") {
+        await ensureCustomerProfileTable(env.DB);
+        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const session=await getLoyaltySession(env.DB,token);
+        if(!session) return json({success:false,message:"Your login has expired. Please verify your email again."},401);
+        const body=await request.json();
+        const fullName=String(body.fullName||"").trim().replace(/\\s+/g," ");
+        const phone=String(body.phone||"").replace(/\\D/g,"");
+        const address=String(body.address||"").trim();
+        const city=String(body.city||"").trim();
+        const state=String(body.state||"").trim();
+        const pincode=String(body.pincode||"").replace(/\\D/g,"");
+        if(fullName.length<2||fullName.length>100) return json({success:false,message:"Enter your name (2–100 characters)."},400);
+        if(!/^[6-9]\\d{9}$/.test(phone)) return json({success:false,message:"Enter a valid 10-digit Indian mobile number."},400);
+        if(address.length<5||address.length>300) return json({success:false,message:"Enter your delivery address (5–300 characters)."},400);
+        if(city.length<2||city.length>80||state.length<2||state.length>80) return json({success:false,message:"Enter a valid city and state."},400);
+        if(!/^\\d{6}$/.test(pincode)) return json({success:false,message:"Enter a valid 6-digit PIN code."},400);
+        await env.DB.prepare("INSERT INTO customer_profiles(email,full_name,phone,address,city,state,pincode,updated_at) VALUES(?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET full_name=excluded.full_name,phone=excluded.phone,address=excluded.address,city=excluded.city,state=excluded.state,pincode=excluded.pincode,updated_at=CURRENT_TIMESTAMP").bind(session.email,fullName,phone,address,city,state,pincode).run();
+        return json({success:true,message:"Profile saved successfully.",profile:{fullName,phone,address,city,state,pincode}});
+      }
+
       if (request.method === "GET" && path === "/api/customer/account") {
         await ensureOrderUpdateColumns(env.DB);
         await ensureLoyaltyTables(env.DB);
@@ -996,7 +1020,7 @@ export default {
           const items=await env.DB.prepare("SELECT product_name,quantity,unit_price FROM order_items WHERE order_id=? ORDER BY id").bind(order.id).all();
           orders.push({...order,items:items.results||[]});
         }
-        return json({success:true,email,balance,referralCode,referrals:{total:Number(referralSummary?.total||0),pointsEarned:Number(referralSummary?.pointsEarned||0)},orders});
+        return json({success:true,email,profile,balance,referralCode,referrals:{total:Number(referralSummary?.total||0),pointsEarned:Number(referralSummary?.pointsEarned||0)},orders});
       }
 
       if (request.method === "GET" && path === "/api/orders/track") {
