@@ -4,6 +4,7 @@ const tokenKey="ravastra-customer-session";
 const safe=value=>String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const money=value=>"₹"+Number(value||0).toLocaleString("en-IN");
 let accountToken=sessionStorage.getItem(tokenKey)||"";
+let accountOrdersData=[];
 async function sendOtp(){
  const email=$("accountEmail").value.trim().toLowerCase(),msg=$("accountLoginMessage"),button=$("sendAccountOtp");
  if(!email){msg.textContent="Enter your email address first.";return;}
@@ -18,11 +19,12 @@ async function login(event){
  catch(error){msg.textContent=error.message;}finally{button.disabled=false;button.textContent="Verify & Login";}
 }
 function renderOrders(orders){
+ accountOrdersData=orders;
  const root=$("accountOrders");
  if(!orders.length){root.innerHTML='<div class="account-empty">You have not placed any orders yet. Your orders will appear here after checkout.</div>';return;}
  root.innerHTML=orders.map(order=>{
   const items=(order.items||[]).map(item=>'<li>'+safe(item.product_name)+' × '+Number(item.quantity)+' — '+money(Number(item.unit_price)*Number(item.quantity))+'</li>').join("");
-  return '<article class="account-order"><div class="account-order-head"><strong>'+safe(order.order_number)+'</strong><strong>'+safe(order.status||"New")+'</strong></div><p>Order date: '+safe(order.created_at)+' · Total: <strong>'+money(order.total)+'</strong></p><p>Expected delivery: <strong>'+safe(order.expected_delivery_date||"To be confirmed")+'</strong></p>'+(Number(order.referral_discount||0)>0?'<p>Referral discount: '+money(order.referral_discount)+'</p>':"")+'<p>Loyalty points earned: '+Number(order.loyalty_points_earned||0)+' · Redeemed: '+Number(order.loyalty_points_redeemed||0)+'</p><ul>'+items+'</ul></article>';
+  return '<article class="account-order"><div class="account-order-head"><strong>'+safe(order.order_number)+'</strong><strong>'+safe(order.status||"New")+'</strong></div><p>Order date: '+safe(order.created_at)+' · Total: <strong>'+money(order.total)+'</strong></p><p>Expected delivery: <strong>'+safe(order.expected_delivery_date||"To be confirmed")+'</strong></p>'+(Number(order.referral_discount||0)>0?'<p>Referral discount: '+money(order.referral_discount)+'</p>':"")+'<p>Loyalty points earned: '+Number(order.loyalty_points_earned||0)+' · Redeemed: '+Number(order.loyalty_points_redeemed||0)+'</p><ul>'+items+'</ul><button type="button" class="secondary-button account-invoice-button" data-invoice-index="'+orders.indexOf(order)+'">Download Invoice (PDF)</button></article>';
  }).join("");
 }
 async function loadAccount(){
@@ -30,7 +32,17 @@ async function loadAccount(){
  $("loginPanel").classList.add("account-hidden");$("accountPanel").classList.remove("account-hidden");$("logoutButton").classList.remove("account-hidden");
  $("accountWelcome").textContent="Logged in as "+data.email;$("accountPoints").textContent=Number(data.balance||0).toLocaleString("en-IN");$("accountReferralCount").textContent=Number(data.referrals&&data.referrals.total||0).toLocaleString("en-IN");$("accountReferralPoints").textContent=Number(data.referrals&&data.referrals.pointsEarned||0).toLocaleString("en-IN");$("accountReferralCode").textContent=data.referralCode||"—";renderOrders(data.orders||[]);
 }
+function downloadInvoice(index){
+ const order=accountOrdersData[index];if(!order)return;
+ const printWindow=window.open("","_blank","width=900,height=700");
+ if(!printWindow){alert("Please allow pop-ups for RaVastra to download your invoice.");return;}
+ const rows=(order.items||[]).map(item=>'<tr><td>'+safe(item.product_name)+'</td><td>'+Number(item.quantity)+'</td><td>'+money(item.unit_price)+'</td><td>'+money(Number(item.unit_price)*Number(item.quantity))+'</td></tr>').join("");
+ const customer=$("accountWelcome").textContent.replace("Logged in as ","");
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>Invoice '+safe(order.order_number)+'</title><style>body{font-family:Arial,sans-serif;color:#292321;margin:36px;line-height:1.5}.head{display:flex;justify-content:space-between;border-bottom:2px solid #781b2b;padding-bottom:18px}.brand{font-size:28px;font-weight:bold;color:#781b2b}.muted{color:#716662;font-size:13px}h1{font-size:22px;margin:28px 0 8px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{padding:12px 9px;border-bottom:1px solid #ddd;text-align:left;font-size:13px}th{background:#f8f1ed}td:nth-child(n+2),th:nth-child(n+2){text-align:right}.total{margin:22px 0 0 auto;max-width:280px;border-top:2px solid #781b2b;padding-top:12px;font-size:20px;font-weight:bold;text-align:right}.foot{margin-top:45px;border-top:1px solid #ddd;padding-top:14px;font-size:12px;color:#716662}@media print{body{margin:18mm}}</style></head><body><div class="head"><div><div class="brand">RaVastra</div><div class="muted">REIMAGINE • RECREATE</div></div><div style="text-align:right"><strong>ORDER INVOICE</strong><br><span class="muted">Order: '+safe(order.order_number)+'</span><br><span class="muted">Date: '+safe(order.created_at)+'</span></div></div><h1>Order details</h1><div class="muted">Customer: '+safe(customer)+'</div><div class="muted">Order status: '+safe(order.status||"New")+'</div><div class="muted">Expected delivery: '+safe(order.expected_delivery_date||"To be confirmed")+'</div><table><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table>'+(Number(order.referral_discount||0)>0?'<p class="muted">Referral discount applied: '+money(order.referral_discount)+'</p>':"")+'<div class="total">Order total: '+money(order.total)+'</div><div class="foot">Thank you for shopping with RaVastra.<br>This is an order payment summary for your records. For Cash on Delivery orders, payment is due at delivery.</div><script>window.onload=function(){window.print();};<\/script></body></html>';
+ printWindow.document.open();printWindow.document.write(html);printWindow.document.close();
+}
 function logout(){accountToken="";sessionStorage.removeItem(tokenKey);$("accountPanel").classList.add("account-hidden");$("logoutButton").classList.add("account-hidden");$("loginPanel").classList.remove("account-hidden");$("accountLoginMessage").textContent="You have been logged out.";}
+$("accountOrders").addEventListener("click",event=>{const button=event.target.closest("[data-invoice-index]");if(button)downloadInvoice(Number(button.dataset.invoiceIndex));});
 $("sendAccountOtp").addEventListener("click",sendOtp);$("accountLoginForm").addEventListener("submit",login);$("logoutButton").addEventListener("click",logout);
 $("copyReferralCode").addEventListener("click",async()=>{const code=$("accountReferralCode").textContent;try{await navigator.clipboard.writeText(code);$("copyReferralCode").textContent="Copied!";}catch{$("copyReferralCode").textContent="Copy unavailable";}});
 if(accountToken){loadAccount().catch(error=>{sessionStorage.removeItem(tokenKey);accountToken="";$("accountLoginMessage").textContent=error.message;});}
