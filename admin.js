@@ -7,7 +7,7 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=O
 $('#setupForm').addEventListener('submit',async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.currentTarget));try{await api('/setup',{method:'POST',body:JSON.stringify(b)});msg('#setupMessage','Admin created. Now sign in above. Remove ADMIN_SETUP_SECRET from Cloudflare after setup.');e.currentTarget.reset();}catch(x){msg('#setupMessage',x.message);}});
 $('#logout').addEventListener('click',async()=>{try{await api('/logout',{method:'POST'});}finally{location.reload();}});
 $('#refresh').addEventListener('click',loadAll);
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',x===b));['products','orders','collections','coupons'].forEach(name=>$('#'+name+'Section').hidden=b.dataset.tab!==name);if(b.dataset.tab==='collections')loadCollections();if(b.dataset.tab==='coupons')loadCoupons();}));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',x===b));['analytics','products','orders','collections','coupons'].forEach(name=>$('#'+name+'Section').hidden=b.dataset.tab!==name);if(b.dataset.tab==='analytics')loadAnalytics();if(b.dataset.tab==='collections')loadCollections();if(b.dataset.tab==='coupons')loadCoupons();}));
 let couponRows=[];
 function clearCouponForm(){const f=$('#couponForm');f.reset();f.elements.code.disabled=false;$('#saveCoupon').textContent='Create coupon';}
 $('#clearCoupon').addEventListener('click',clearCouponForm);
@@ -41,5 +41,24 @@ function renderCollections(){
 $('#collectionSearch')?.addEventListener('input',renderCollections);
 $('#collectionStatusFilter')?.addEventListener('change',renderCollections);
 async function loadCollections(){try{const d=await api('/collections');collectionRows=d.requests||[];renderCollections();}catch(e){$('#collectionList').textContent=e.message;}}
-async function loadAll(){await Promise.all([loadProducts(),loadOrders(),loadCollections(),loadCoupons()]);}
+async function loadAnalytics(){
+  try{
+    const d=await api('/analytics'),s=d.summary||{};
+    const cards=[
+      ['Total orders',s.totalOrders||0],
+      ['Delivered revenue','₹'+Number(s.deliveredRevenue||0).toLocaleString('en-IN')],
+      ['Active order value','₹'+Number(s.activeOrderValue||0).toLocaleString('en-IN')],
+      ['Pending / confirmed',s.pendingOrders||0],
+      ['Processing',s.processingOrders||0],
+      ['Give Waste pending',d.collections?.pending||0]
+    ];
+    $('#analyticsSummary').innerHTML=cards.map(([label,value])=>'<div class="analytics-card"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
+    const products=d.topProducts||[];
+    $('#analyticsTopProducts').innerHTML=products.length?'<table><thead><tr><th>Product</th><th>Units sold</th><th>Sales value</th></tr></thead><tbody>'+products.map(p=>'<tr><td>'+esc(p.product_name||'Product')+'</td><td>'+Number(p.units_sold||0)+'</td><td>₹'+Number(p.sales_value||0).toLocaleString('en-IN')+'</td></tr>').join('')+'</tbody></table>':'<p>No product sales yet.</p>';
+    const orders=d.recentOrders||[];
+    $('#analyticsRecentOrders').innerHTML=orders.length?'<table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead><tbody>'+orders.map(o=>'<tr><td>'+esc(o.order_number)+'<small>'+esc(o.created_at)+'</small></td><td>'+esc(o.customer_name)+'</td><td>₹'+Number(o.total||0).toLocaleString('en-IN')+'</td><td>'+esc(o.status)+'</td></tr>').join('')+'</tbody></table>':'<p>No orders yet.</p>';
+    msg('#analyticsMessage','Analytics updated just now.');
+  }catch(e){msg('#analyticsMessage','Could not load analytics: '+e.message);}
+}
+async function loadAll(){await Promise.all([loadAnalytics(),loadProducts(),loadOrders(),loadCollections(),loadCoupons()]);}
 checkSession();
