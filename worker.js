@@ -263,6 +263,7 @@ async function createOrder(env, body) {
   await ensureProductSaleColumn(db);
   await ensureCouponTable(db);
   await ensureOrderUpdateColumns(db);
+  await ensureLoyaltyTables(db);
   const customer = body.customer || body;
 
   const name = String(customer.name || customer.customer_name || "").trim();
