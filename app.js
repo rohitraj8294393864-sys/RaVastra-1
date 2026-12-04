@@ -103,6 +103,27 @@ function renderProducts(){
       </div>
     </article>`).join("");
 }
+function renderRecentlyViewed(){
+  const section=$("recentlyViewedSection"), grid=$("recentlyViewedGrid");
+  if(!section||!grid)return;
+  let ids=[];
+  try{ids=JSON.parse(localStorage.getItem("ravastra-recently-viewed")||"[]").map(String);}catch(error){ids=[];}
+  const recent=ids.map(id=>products.find(p=>String(p.id)===id)).filter(Boolean).slice(0,8);
+  section.hidden=recent.length===0;
+  if(!recent.length){grid.innerHTML="";return;}
+  grid.innerHTML=recent.map(p=>`
+    <article class="product-card">
+      <a class="product-image-link" href="/product.html?id=${encodeURIComponent(p.id)}" aria-label="View ${safe(p.name)} details">
+        <div class="product-image-wrap"><img class="product-image" src="${safe(String(p.image||"").trim().split(/\\s+/)[0])}" alt="${safe(p.name)}" loading="lazy"><span class="product-tag">Recently viewed</span></div>
+      </a>
+      <div class="product-info">
+        <div class="product-category">${safe(p.category||"Collection")}</div>
+        <h3 class="product-name"><a href="/product.html?id=${encodeURIComponent(p.id)}">${safe(p.name)}</a></h3>
+        <div class="product-price">${money(p.price)}</div>
+        <div class="product-bottom"><a class="details-link" href="/product.html?id=${encodeURIComponent(p.id)}">View details</a></div>
+      </div>
+    </article>`).join("");
+}
 function safe(value){
   return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
