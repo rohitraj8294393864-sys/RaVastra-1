@@ -1,6 +1,8 @@
 const API = "/api";
 const $ = id => document.getElementById(id);
 const money = value => "₹" + Number(value || 0).toLocaleString("en-IN");
+const effectivePrice = p => {const regular=Number(p.price)||0,sale=Number(p.sale_price);return Number.isFinite(sale)&&sale>0&&sale<regular?sale:regular;};
+const priceMarkup = p => {const regular=Number(p.price)||0,sale=Number(p.sale_price);if(Number.isFinite(sale)&&sale>0&&sale<regular){const off=Math.round((regular-sale)/regular*100);return '<span class="sale-price">'+money(sale)+'</span> <del class="regular-price">'+money(regular)+'</del> <span class="discount-badge">'+off+'% OFF</span>';}return money(regular);};
 const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const productId = new URLSearchParams(window.location.search).get("id");
 let product = null;
@@ -70,7 +72,7 @@ async function loadProduct() {
         <div class="product-detail-copy">
           <p class="eyebrow">${safe(product.category || "RAVASTRA COLLECTION")}</p>
           <h1>${safe(product.name)}</h1>
-          <p class="product-detail-price">${money(product.price)}</p>
+          <p class="product-detail-price">${priceMarkup(product)}</p>
           <a class="product-detail-rating-link" href="#reviewsSection" id="ratingJump">☆ No ratings yet — Rate this product</a>
           <p class="product-detail-description">${safe(product.description || "Thoughtfully made by RaVastra.")}</p>
           <div class="product-detail-facts">
@@ -105,7 +107,7 @@ $("productPageContent").addEventListener("click", event => {
       if (existing.quantity >= Number(product.stock)) { message.textContent = "Available stock limit reached."; return; }
       existing.quantity += 1;
     } else {
-      cart.push({id:product.id,name:product.name,price:Number(product.price),image:galleryImages[0],quantity:1});
+      cart.push({id:product.id,name:product.name,price:effectivePrice(product),image:galleryImages[0],quantity:1});
     }
     localStorage.setItem("ravastra-cart", JSON.stringify(cart));
     message.innerHTML = 'Added to your bag. <a href="/?openCart=1">View bag and checkout ↗</a>';
@@ -148,7 +150,7 @@ function renderRelatedProducts(allProducts) {
           </a>
           <div class="product-info">
             <h3 class="product-name"><a href="/product.html?id=${encodeURIComponent(item.id)}">${safe(item.name)}</a></h3>
-            <div class="product-price">${money(item.price)}</div>
+            <div class="product-price">${priceMarkup(item)}</div>
             <a class="details-link" href="/product.html?id=${encodeURIComponent(item.id)}">View details</a>
           </div>
         </article>`).join("")}
