@@ -20,44 +20,54 @@ async function getProducts(db) {
   return result.results || [];
 }
 
-async function createCollection(db, body) {
-  const name = String(body.name || "").trim();
-  const phone = String(body.phone || "").replace(/\s/g, "");
-  const material = String(body.material || "").trim();
-  const address = String(body.address || "").trim();
-  const quantity = String(body.quantity || "").trim();
+async function createCollection(env, formData) {
+  const db = env.DB;
+  const name = String(formData.get("name") || "").trim();
+  const phone = String(formData.get("phone") || "").replace(/\s/g, "");
+  const material = String(formData.get("material") || "").trim();
+  const description = String(formData.get("description") || "").trim();
+  const quantity = String(formData.get("quantity") || "").trim();
+  const address = String(formData.get("address") || "").trim();
+  const photo = formData.get("photo");
+  if (!name || !phone || !material || !address) return json({success:false,message:"Name, phone, material and address are required."},400);
+  if (!/^[6-9]\d{9}$/.test(phone)) return json({success:false,message:"Please enter a valid 10-digit Indian phone number."},400);
 
-  if (!name || !phone || !material || !address) {
-    return json({
-      success: false,
-      message: "Name, phone, material and address are required."
-    }, 400);
-  }
-
-  if (!/^[6-9]\d{9}$/.test(phone)) {
-    return json({
-      success: false,
-      message: "Please enter a valid 10-digit Indian phone number."
-    }, 400);
+  let attachment = null;
+  if (photo && typeof photo === "object" && photo.size > 0) {
+    if (photo.size > 2.5 * 1024 * 1024) return json({success:false,message:"Photo must be 2.5 MB or smaller."},400);
+    if (!["image/jpeg","image/png","image/webp"].includes(photo.type)) return json({success:false,message:"Please upload a JPG, PNG or WEBP photo."},400);
+    const bytes = new Uint8Array(await photo.arrayBuffer());
+    let binary = "";
+    for (let i=0;i<bytes.length;i+=0x8000) binary += String.fromCharCode(...bytes.subarray(i,i+0x8000));
+    attachment = {filename:photo.name || "collection-item-photo",content:btoa(binary)};
   }
 
   const requestNumber = "RC" + Date.now();
+  const storedMaterial = description ? material + " — " + description : material;
+  await db.prepare("INSERT INTO collection_requests (request_number,customer_name,phone,material,quantity,address) VALUES (?,?,?,?,?,?)")
+    .bind(requestNumber,name,phone,storedMaterial,quantity,address).run();
 
-  await db.prepare(`
-    INSERT INTO collection_requests
-    (request_number, customer_name, phone, material, quantity, address)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).bind(
-    requestNumber, name, phone, material, quantity, address
-  ).run();
+  if (env.RESEND_API_KEY && env.ORDER_NOTIFY_EMAIL) {
+    const message = [
+      "A new RaVastra waste / reusable-item collection request has been received.","",
+      "Request: " + requestNumber,"Name: " + name,"Phone: " + phone,
+      "Material: " + material,"Item details: " + (description || "Not provided"),
+      "Quantity: " + (quantity || "Not provided"),"Pickup address: " + address,
+      "Photo: " + (attachment ? "Attached to this email" : "Not provided")
+    ].join("\n");
+    try {
+      const emailBody = {from:"RaVastra <onboarding@resend.dev>",to:[env.ORDER_NOTIFY_EMAIL],
+        subject:"New RaVastra collection request " + requestNumber,text:message};
+      if (attachment) emailBody.attachments = [attachment];
+      const response = await fetch("https://api.resend.com/emails",{
+        method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
+        body:JSON.stringify(emailBody)});
+      if (!response.ok) console.error("COLLECTION_EMAIL_FAILED",response.status,await response.text());
+    } catch(error) { console.error("COLLECTION_EMAIL_FAILED",error?.message || String(error)); }
+  } else console.error("COLLECTION_EMAIL_NOT_CONFIGURED");
 
-  return json({
-    success: true,
-    requestNumber,
-    message: "Your collection request has been received."
-  }, 201);
+  return json({success:true,requestNumber,message:"Your collection request has been received."},201);
 }
-
 async function sendOrderNotification(env, details) {
   if (!env.RESEND_API_KEY || !env.ORDER_NOTIFY_EMAIL) return;
 
@@ -402,6 +412,10 @@ async function adminRoutes(request,env,url) {
       const r=await db.prepare("UPDATE products SET active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
       return adminJson({success:true,changes:r.meta?.changes||0,message:"Product hidden from storefront."});
     }
+    if(method==="GET" && path==="/api/admin/collections"){
+      const r=await db.prepare("SELECT id,request_number,customer_name,phone,material,quantity,address,status,created_at FROM collection_requests ORDER BY created_at DESC LIMIT 200").all();
+      return adminJson({success:true,requests:r.results||[]});
+    }
     if(method==="GET" && path==="/api/admin/orders"){
       const r=await db.prepare("SELECT o.*, (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS item_count FROM orders o ORDER BY o.created_at DESC LIMIT 200").all();
       return adminJson({success:true,orders:r.results||[]});
@@ -457,8 +471,8 @@ export default {
       }
 
       if (request.method === "POST" && path === "/api/collections") {
-        const body = await request.json();
-        return await createCollection(env.DB, body);
+        const formData = await request.formData();
+        return await createCollection(env, formData);
       }
 
       if (request.method === "POST" && path === "/api/orders") {
