@@ -119,6 +119,9 @@ function addToCart(id){
   openCart();
 }
 function updateCart(){
+  cart=cart.filter(item=>item&&Number(item.quantity)>0&&Number(item.price)>=0);
+  const clearButton=$("clearCart");
+  if(clearButton)clearButton.hidden=cart.length===0;
   const count=cart.reduce((sum,item)=>sum+Number(item.quantity||0),0);
   $("cartCount").textContent=count;
   $("drawerCount").textContent=count;
@@ -133,7 +136,8 @@ function updateCart(){
       <img src="${safe(item.image)}" alt="${safe(item.name)}">
       <div>
         <h3>${safe(item.name)}</h3>
-        <p>${money(item.price)}</p>
+        <p>${money(item.price)} each</p>
+        <strong class="cart-line-total">${money(Number(item.price)*Number(item.quantity))}</strong>
         <div class="quantity-controls">
           <button data-qty="${safe(item.id)}" data-change="-1" aria-label="Decrease quantity">−</button>
           <span>${item.quantity}</span>
@@ -361,6 +365,7 @@ document.addEventListener("submit",async event=>{
     finally{button.disabled=false;button.textContent="Submit rating";}
   }
 });
+$("clearCart").addEventListener("click",()=>{cart=[];saveCart();toast("Your bag has been cleared.");});
 $("cartOpen").addEventListener("click",openCart);
 $("cartClose").addEventListener("click",closeCart);
 $("cartOverlay").addEventListener("click",closeCart);
