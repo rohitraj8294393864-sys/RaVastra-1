@@ -75,6 +75,21 @@ async function createProductReview(db, body) {
   return json({success:true,message:"Thank you! Your rating has been submitted.",average:Number(summary?.average||0),count:Number(summary?.count||0)},201);
 }
 
+async function ensureOrderUpdateColumns(db) {
+  for (const [column,definition] of [["expected_delivery_date","TEXT"],["loyalty_points_earned","INTEGER NOT NULL DEFAULT 0"]]) {
+    try { await db.prepare("ALTER TABLE orders ADD COLUMN "+column+" "+definition).run(); }
+    catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
+  }
+}
+async function sendCustomerEmail(env,to,subject,text) {
+  if(!to) return {sent:false,error:"Customer email was not provided."};
+  if(!env.GMAIL_SCRIPT_URL || !env.GMAIL_SCRIPT_SECRET) return {sent:false,error:"Gmail notification is not configured."};
+  try {
+    const response=await fetch(env.GMAIL_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({secret:env.GMAIL_SCRIPT_SECRET,to,subject,text})});
+    const result=await response.json().catch(()=>({success:false,message:"Gmail script returned an unreadable response."}));
+    return response.ok && result.success===true ? {sent:true,error:""} : {sent:false,error:result.message||("Gmail script returned HTTP "+response.status)};
+  } catch(error) { return {sent:false,error:error?.message||String(error)}; }
+}
 async function ensureCollectionTable(db) {
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS collection_requests (
@@ -90,7 +105,7 @@ async function ensureCollectionTable(db) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `).run();
-  for (const [column, definition] of [["email","TEXT NOT NULL DEFAULT ''"],["photo_key","TEXT"]]) {
+  for (const [column, definition] of [["email","TEXT NOT NULL DEFAULT ''"],["photo_key","TEXT"],["pickup_date","TEXT"]]) {
     try {
       await db.prepare("ALTER TABLE collection_requests ADD COLUMN " + column + " " + definition).run();
     } catch (error) {
@@ -247,6 +262,7 @@ async function createOrder(env, body) {
   const db = env.DB;
   await ensureProductSaleColumn(db);
   await ensureCouponTable(db);
+  await ensureOrderUpdateColumns(db);
   const customer = body.customer || body;
 
   const name = String(customer.name || customer.customer_name || "").trim();
@@ -453,6 +469,12 @@ async function createOrder(env, body) {
     orderNumber, name, phone, email, address, city, state, pincode,
     items: orderItems, total, subtotal, discountAmount, couponCode
   });
+  if(email) {
+    const itemSummary=orderItems.map(item=>item.name+" × "+item.quantity).join("\n");
+    const confirmationText=["Namaste "+name+",","","Thank you for shopping with RaVastra! Your Cash on Delivery order has been received.","","Order number: "+orderNumber,"Items:",itemSummary,"","Order total: ₹"+total,"Payment: Cash on Delivery","Current status: New","","We will update you when your order is confirmed and share the expected delivery date.","","RaVastra Team"].join("\n");
+    const customerMail=await sendCustomerEmail(env,email,"RaVastra order received — "+orderNumber,confirmationText);
+    if(!customerMail.sent) console.error("CUSTOMER_ORDER_EMAIL_FAILED",customerMail.error);
+  }
 
   return json({
     success: true,
@@ -561,7 +583,8 @@ async function adminRoutes(request,env,url) {
     }
     if(method==="GET" && path==="/api/admin/collections"){
       await ensureCollectionTable(db);
-      const r=await db.prepare("SELECT id,request_number,customer_name,phone,email,material,quantity,address,status,created_at,photo_key FROM collection_requests ORDER BY created_at DESC LIMIT 200").all();
+      await ensureCollectionTable(db);
+      const r=await db.prepare("SELECT id,request_number,customer_name,phone,email,material,quantity,address,status,pickup_date,created_at,photo_key FROM collection_requests ORDER BY created_at DESC LIMIT 200").all();
       const requests=(r.results||[]).map(({photo_key,...item})=>({...item,photoAvailable:!!photo_key}));
       return adminJson({success:true,requests});
     }
@@ -577,12 +600,17 @@ async function adminRoutes(request,env,url) {
     }
     const collectionMatch=path.match(/^\/api\/admin\/collections\/(\d+)$/);
     if(collectionMatch && method==="PATCH"){
-      const status=String((await request.json()).status||"");
+      await ensureCollectionTable(db);
+      const body=await request.json();
+      const status=String(body.status||"");
+      const pickupDate=String(body.pickupDate||"").trim();
       if(!["Pending","Accepted","Collected","Completed","Rejected"].includes(status)) return adminJson({success:false,message:"Invalid collection request status."},400);
+      if(pickupDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(pickupDate)) return adminJson({success:false,message:"Enter a valid pickup date."},400);
       const requestId=Number(collectionMatch[1]);
-      const existing=await db.prepare("SELECT request_number,customer_name,phone,email,material,address,status FROM collection_requests WHERE id=?").bind(requestId).first();
+      const existing=await db.prepare("SELECT request_number,customer_name,phone,email,material,address,status,pickup_date FROM collection_requests WHERE id=?").bind(requestId).first();
       if(!existing) return adminJson({success:false,message:"Collection request not found."},404);
-      const r=await db.prepare("UPDATE collection_requests SET status=? WHERE id=?").bind(status,requestId).run();
+      const nextPickupDate=pickupDate || existing.pickup_date || null;
+      const r=await db.prepare("UPDATE collection_requests SET status=?,pickup_date=? WHERE id=?").bind(status,nextPickupDate,requestId).run();
       if(!r.meta?.changes) return adminJson({success:false,message:"Collection request status was not changed."},404);
       let emailNotificationSent=false;
       let emailNotificationError="";
@@ -599,7 +627,7 @@ async function adminRoutes(request,env,url) {
           };
           const copy=statusMessages[status]||{subject:"RaVastra: Collection request update",heading:"Your request status has changed",body:"Your Give Waste collection request has been updated.",next:"Please contact RaVastra if you have questions."};
           const subject=copy.subject;
-          const emailText=["Namaste "+existing.customer_name+",","",copy.heading,"",copy.body,"",copy.next,"","Request number: "+existing.request_number,"Previous status: "+(existing.status||"New"),"Current status: "+status,"Item: "+existing.material,"Pickup address: "+existing.address,"","Thank you,","RaVastra Team"].join("\n");
+          const emailText=["Namaste "+existing.customer_name+",","",copy.heading,"",copy.body,"",copy.next,"","Request number: "+existing.request_number,"Previous status: "+(existing.status||"New"),"Current status: "+status,"Item: "+existing.material,"Pickup address: "+existing.address,"Expected pickup date: "+(nextPickupDate||"To be confirmed"),"","Thank you,","RaVastra Team"].join("\n");
           if(env.GMAIL_SCRIPT_URL && env.GMAIL_SCRIPT_SECRET){
             try{
               const gmailResponse=await fetch(env.GMAIL_SCRIPT_URL,{
@@ -622,15 +650,31 @@ async function adminRoutes(request,env,url) {
       return adminJson({success:true,message:"Collection request status updated.",changes:r.meta.changes,emailNotificationSent,emailNotificationError});
     }
     if(method==="GET" && path==="/api/admin/orders"){
+      await ensureOrderUpdateColumns(db);
       const r=await db.prepare("SELECT o.*, (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS item_count FROM orders o ORDER BY o.created_at DESC LIMIT 200").all();
       return adminJson({success:true,orders:r.results||[]});
     }
     const orderMatch=path.match(/^\/api\/admin\/orders\/(\d+)$/);
     if(orderMatch && method==="PATCH"){
-      const status=String((await request.json()).status||"");
+      await ensureOrderUpdateColumns(db);
+      const body=await request.json();
+      const status=String(body.status||"");
+      const deliveryDate=String(body.expectedDeliveryDate||"").trim();
       if(!["New","Confirmed","Processing","Shipped","Delivered","Cancelled"].includes(status)) return adminJson({success:false,message:"Invalid order status."},400);
-      const r=await db.prepare("UPDATE orders SET status=? WHERE id=?").bind(status,Number(orderMatch[1])).run();
-      return adminJson({success:true,changes:r.meta?.changes||0});
+      if(deliveryDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(deliveryDate)) return adminJson({success:false,message:"Enter a valid expected delivery date."},400);
+      const id=Number(orderMatch[1]);
+      const existing=await db.prepare("SELECT order_number,customer_name,email,status,expected_delivery_date FROM orders WHERE id=?").bind(id).first();
+      if(!existing) return adminJson({success:false,message:"Order not found."},404);
+      const nextDate=deliveryDate || existing.expected_delivery_date || null;
+      const r=await db.prepare("UPDATE orders SET status=?,expected_delivery_date=? WHERE id=?").bind(status,nextDate,id).run();
+      let emailNotificationSent=false,emailNotificationError="";
+      if(existing.email && (existing.status!==status || existing.expected_delivery_date!==nextDate)){
+        const messages={New:["Order received","We have received your RaVastra order."],Confirmed:["Order confirmed","Your RaVastra order is confirmed and we are preparing it."],Processing:["Order is being prepared","Your order is now being processed."],Shipped:["Your order is out for delivery","Your RaVastra order has been shipped and is on its way."],Delivered:["Your order has been delivered","Your RaVastra order has been marked as delivered. Thank you for shopping with RaVastra!"],Cancelled:["Order cancelled","Your RaVastra order has been cancelled. Please contact our team if you need help."]};
+        const copy=messages[status];
+        const mail=await sendCustomerEmail(env,existing.email,"RaVastra: "+copy[0]+" — "+existing.order_number,["Namaste "+existing.customer_name+",","",copy[1],"","Order number: "+existing.order_number,"Previous status: "+existing.status,"Current status: "+status,"Expected delivery date: "+(nextDate||"To be confirmed"),"","Thank you,","RaVastra Team"].join("\n"));
+        emailNotificationSent=mail.sent;emailNotificationError=mail.error;
+      } else if(!existing.email) emailNotificationError="Customer did not provide an email address.";
+      return adminJson({success:true,changes:r.meta?.changes||0,emailNotificationSent,emailNotificationError,expectedDeliveryDate:nextDate});
     }
     return adminJson({success:false,message:"Admin route not found."},404);
   }
@@ -702,7 +746,8 @@ export default {
         const orderNumber=String(url.searchParams.get("orderNumber")||"").trim();
         const phone=String(url.searchParams.get("phone")||"").replace(/\s/g,"");
         if(!orderNumber||! /^[6-9]\d{9}$/.test(phone)) return json({success:false,message:"Enter a valid order number and 10-digit mobile number."},400);
-        const order=await env.DB.prepare("SELECT id,order_number,status,total,created_at FROM orders WHERE order_number=? AND phone=?").bind(orderNumber,phone).first();
+        await ensureOrderUpdateColumns(env.DB);
+        const order=await env.DB.prepare("SELECT id,order_number,status,total,created_at,expected_delivery_date,loyalty_points_earned FROM orders WHERE order_number=? AND phone=?").bind(orderNumber,phone).first();
         if(!order) return json({success:false,message:"Order not found. Please check your order number and mobile number."},404);
         const rows=await env.DB.prepare("SELECT product_name,quantity,unit_price FROM order_items WHERE order_id=? ORDER BY id").bind(order.id).all();
         return json({success:true,order,items:rows.results||[]});
