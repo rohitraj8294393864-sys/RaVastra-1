@@ -7,7 +7,7 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=O
 $('#setupForm').addEventListener('submit',async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.currentTarget));try{await api('/setup',{method:'POST',body:JSON.stringify(b)});msg('#setupMessage','Admin created. Now sign in above. Remove ADMIN_SETUP_SECRET from Cloudflare after setup.');e.currentTarget.reset();}catch(x){msg('#setupMessage',x.message);}});
 $('#logout').addEventListener('click',async()=>{try{await api('/logout',{method:'POST'});}finally{location.reload();}});
 $('#refresh').addEventListener('click',loadAll);
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',x===b));['analytics','products','orders','collections','coupons'].forEach(name=>$('#'+name+'Section').hidden=b.dataset.tab!==name);if(b.dataset.tab==='analytics')loadAnalytics();if(b.dataset.tab==='collections')loadCollections();if(b.dataset.tab==='coupons')loadCoupons();}));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',x===b));['analytics','products','orders','collections','coupons','referrals'].forEach(name=>$('#'+name+'Section').hidden=b.dataset.tab!==name);if(b.dataset.tab==='analytics')loadAnalytics();if(b.dataset.tab==='collections')loadCollections();if(b.dataset.tab==='coupons')loadCoupons();if(b.dataset.tab==='referrals')loadReferrals();}));
 let couponRows=[];
 function clearCouponForm(){const f=$('#couponForm');f.reset();f.elements.code.disabled=false;$('#saveCoupon').textContent='Create coupon';}
 $('#clearCoupon').addEventListener('click',clearCouponForm);
@@ -62,6 +62,15 @@ async function loadAnalytics(){
     low.forEach(p=>{$('[data-lowstock-edit="'+p.id+'"]').addEventListener('click',async()=>{try{const productData=await api('/products');const product=(productData.products||[]).find(x=>Number(x.id)===Number(p.id));if(!product)throw new Error('Product not found.');const f=$('#productForm');Object.entries(product).forEach(([k,v])=>{if(f.elements[k]){if(k==='active')f.elements[k].checked=!!v;else f.elements[k].value=v??'';}});$('#saveProduct').textContent='Save changes';document.querySelector('[data-tab="products"]').click();window.scrollTo({top:0,behavior:'smooth'});}catch(e){msg('#analyticsMessage','Could not open product: '+e.message);}});});
     msg('#analyticsMessage','Analytics updated just now.');
   }catch(e){msg('#analyticsMessage','Could not load analytics: '+e.message);}
+}
+async function loadReferrals(){
+  try{
+    const d=await api('/referrals'),s=d.summary||{};
+    $('#referralSummary').innerHTML=[['Referred customers',s.referredCustomers||0],['Referral discounts given','₹'+Number(s.discountsGiven||0).toLocaleString('en-IN')]].map(([label,value])=>'<div class="analytics-card"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
+    const rows=d.referrals||[];
+    $('#referralList').innerHTML=rows.length?'<table><thead><tr><th>Order</th><th>New customer email</th><th>Referrer email</th><th>Referral code</th><th>Order status</th><th>Reward points</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.order_number||'—')+'</td><td>'+esc(r.referred_email)+'</td><td>'+esc(r.referrer_email)+'</td><td>'+esc(r.code)+'</td><td>'+esc(r.status||'—')+'</td><td>'+Number(r.reward_points||0)+'</td></tr>').join('')+'</tbody></table>':'<p>No referral orders yet.</p>';
+    msg('#referralMessage','Referral report updated.');
+  }catch(e){msg('#referralMessage','Could not load referrals: '+e.message);}
 }
 async function loadAll(){await Promise.all([loadAnalytics(),loadProducts(),loadOrders(),loadCollections(),loadCoupons()]);}
 checkSession();
