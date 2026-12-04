@@ -785,6 +785,13 @@ export default {
         });
       }
 
+      if (request.method === "GET" && path === "/api/coupons") {
+        await ensureCouponTable(env.DB);
+        const today=new Date().toISOString().slice(0,10);
+        const r=await env.DB.prepare("SELECT code,discount_percent,minimum_order,expires_on FROM coupons WHERE active=1 AND expires_on>=? ORDER BY discount_percent DESC, code ASC").bind(today).all();
+        return json({success:true,coupons:r.results||[]});
+      }
+
       if (request.method === "GET" && path === "/api/coupons/validate") {
         const code=String(url.searchParams.get("code")||"").trim().toUpperCase();
         const amount=Number(url.searchParams.get("amount"));
