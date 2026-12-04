@@ -35,7 +35,7 @@ async function loadAccount(){
 async function saveCustomerProfile(event){
  event.preventDefault();
  const button=$("saveCustomerProfile"),message=$("profileMessage");
- const profile={fullName:$("profileFullName").value.trim(),phone:$("profilePhone").value.replace(/\\D/g,""),address:$("profileAddress").value.trim(),city:$("profileCity").value.trim(),state:$("profileState").value.trim(),pincode:$("profilePincode").value.replace(/\\D/g,"")};
+ const profile={fullName:$("profileFullName").value.trim(),phone:$("profilePhone").value.replace(/\D/g,""),address:$("profileAddress").value.trim(),city:$("profileCity").value.trim(),state:$("profileState").value.trim(),pincode:$("profilePincode").value.replace(/\D/g,"")};
  button.disabled=true;button.textContent="Saving...";
  try{
   const response=await fetch(API+"/customer/profile",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+accountToken},body:JSON.stringify(profile)});
@@ -54,7 +54,8 @@ function downloadInvoice(index){
  printWindow.document.open();printWindow.document.write(html);printWindow.document.close();
 }
 function logout(){accountToken="";sessionStorage.removeItem(tokenKey);$("accountPanel").classList.add("account-hidden");$("logoutButton").classList.add("account-hidden");$("loginPanel").classList.remove("account-hidden");$("accountLoginMessage").textContent="You have been logged out.";}
-$("customerProfileForm").addEventListener("submit",saveCustomerProfile);\n$("accountOrders").addEventListener("click",event=>{const button=event.target.closest("[data-invoice-index]");if(button)downloadInvoice(Number(button.dataset.invoiceIndex));});
+$("customerProfileForm").addEventListener("submit",saveCustomerProfile);
+$("accountOrders").addEventListener("click",event=>{const button=event.target.closest("[data-invoice-index]");if(button)downloadInvoice(Number(button.dataset.invoiceIndex));});
 $("sendAccountOtp").addEventListener("click",sendOtp);$("accountLoginForm").addEventListener("submit",login);$("logoutButton").addEventListener("click",logout);
 $("copyReferralCode").addEventListener("click",async()=>{const code=$("accountReferralCode").textContent;try{await navigator.clipboard.writeText(code);$("copyReferralCode").textContent="Copied!";}catch{$("copyReferralCode").textContent="Copy unavailable";}});
 if(accountToken){loadAccount().catch(error=>{sessionStorage.removeItem(tokenKey);accountToken="";$("accountLoginMessage").textContent=error.message;});}
