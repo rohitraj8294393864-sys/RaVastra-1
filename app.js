@@ -55,6 +55,8 @@ async function loadProducts(){
     products=fallbackProducts;
     $("catalogueNote").textContent="Preview catalogue: sample products only. Live products will appear after database setup.";
   }
+  cart.forEach(item=>{const liveProduct=products.find(p=>String(p.id)===String(item.id));if(liveProduct)item.price=effectivePrice(liveProduct);});
+  saveCart();
   renderProducts();
   renderMerchandisingSections();
   renderRecentlyViewed();
