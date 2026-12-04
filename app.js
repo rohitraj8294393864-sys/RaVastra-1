@@ -6,6 +6,8 @@ const $ = id => document.getElementById(id);
 let products = [];
 let cart = JSON.parse(localStorage.getItem("ravastra-cart") || "[]");
 let activeCategory = "All";
+let wishlist = JSON.parse(localStorage.getItem("ravastra-wishlist") || "[]").map(String);
+let showWishlistOnly = false;
 
 const fallbackProducts = [
   {id:"demo-1",name:"Everyday Recrafted Tote",price:499,category:"Bags & Accessories",materials:"Reclaimed fabric",description:"A practical everyday carry bag made using reclaimed fabric.",image:"https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=700&q=80",stock:10},
@@ -16,6 +18,21 @@ const fallbackProducts = [
   {id:"demo-6",name:"Recycled Paper Journal",price:199,category:"Stationery",materials:"Recycled paper",description:"A journal for notes, ideas and everyday plans.",image:"https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=700&q=80",stock:10}
 ];
 
+function saveWishlist(){
+  localStorage.setItem("ravastra-wishlist",JSON.stringify(wishlist));
+  updateWishlistCount();
+  renderProducts();
+}
+function updateWishlistCount(){
+  const count=$("wishlistCount");
+  if(count)count.textContent=wishlist.length;
+}
+function toggleWishlist(id){
+  const key=String(id);
+  wishlist=wishlist.includes(key)?wishlist.filter(item=>item!==key):[...wishlist,key];
+  saveWishlist();
+  toast(wishlist.includes(key)?"Added to wishlist.":"Removed from wishlist.");
+}
 function saveCart(){
   localStorage.setItem("ravastra-cart",JSON.stringify(cart));
   updateCart();
@@ -47,11 +64,12 @@ function renderProducts(){
   const inStockOnly=$("inStockOnly")?.checked||false;
   let filtered=products.filter(p=>{
     const categoryMatch=activeCategory==="All"||p.category===activeCategory;
+    const wishlistMatch=!showWishlistOnly||wishlist.includes(String(p.id));
     const searchMatch=[p.name,p.category,p.materials,p.description].join(" ").toLowerCase().includes(search);
     const price=Number(p.price)||0;
     const priceMatch=priceRange==="all"||(priceRange==="1000+"?price>=1000:(price>=Number(priceRange.split("-")[0])&&price<=Number(priceRange.split("-")[1])));
     const stockMatch=!inStockOnly||Number(p.stock)>0;
-    return categoryMatch&&searchMatch&&priceMatch&&stockMatch;
+    return categoryMatch&&wishlistMatch&&searchMatch&&priceMatch&&stockMatch;
   });
   if(sortBy==="price-low")filtered.sort((a,b)=>Number(a.price)-Number(b.price));
   else if(sortBy==="price-high")filtered.sort((a,b)=>Number(b.price)-Number(a.price));
@@ -68,6 +86,7 @@ function renderProducts(){
     <article class="product-card">
       <a class="product-image-link" href="/product.html?id=${encodeURIComponent(p.id)}" aria-label="View ${safe(p.name)} details">
         <div class="product-image-wrap">
+          <button class="wishlist-heart ${wishlist.includes(String(p.id))?"is-saved":""}" data-wishlist="${safe(p.id)}" aria-label="${wishlist.includes(String(p.id))?"Remove from":"Add to"} wishlist" aria-pressed="${wishlist.includes(String(p.id))}">${wishlist.includes(String(p.id))?"♥":"♡"}</button>
           <img class="product-image" src="${safe(String(p.image||"").trim().split(/\s+/)[0])}" alt="${safe(p.name)}" loading="lazy">
           <span class="product-tag">${safe(p.category||"RaVastra")}</span>
         </div>
@@ -308,6 +327,8 @@ async function submitCollection(event){
 }
 
 document.addEventListener("click",event=>{
+  const heart=event.target.closest("[data-wishlist]");
+  if(heart){event.preventDefault();event.stopPropagation();toggleWishlist(heart.dataset.wishlist);return;}
   const add=event.target.closest("[data-add]");
   if(add){addToCart(add.dataset.add);return;}
   const detail=event.target.closest("[data-detail]");
@@ -345,6 +366,7 @@ $("cartClose").addEventListener("click",closeCart);
 $("cartOverlay").addEventListener("click",closeCart);
 $("checkoutButton").addEventListener("click",showCheckout);
 $("productSearch").addEventListener("input",renderProducts);
+$("wishlistToggle").addEventListener("click",event=>{event.preventDefault();showWishlistOnly=!showWishlistOnly;$("wishlistToggle").classList.toggle("wishlist-active",showWishlistOnly);$("shop").scrollIntoView({behavior:"smooth"});renderProducts();$("catalogueResults").textContent=showWishlistOnly?"Showing saved wishlist items":"Showing all products";});
 $("priceFilter").addEventListener("change",renderProducts);
 $("sortProducts").addEventListener("change",renderProducts);
 $("inStockOnly").addEventListener("change",renderProducts);
@@ -353,5 +375,6 @@ $("menuToggle").addEventListener("click",()=>$("mainNav").classList.toggle("open
 $("mainNav").addEventListener("click",event=>{if(event.target.closest("a"))$("mainNav").classList.remove("open");});
 $("year").textContent=new Date().getFullYear();
 updateCart();
+updateWishlistCount();
 loadProducts();
 if(new URLSearchParams(window.location.search).get("openCart")==="1") openCart();
