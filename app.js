@@ -26,7 +26,7 @@ function toast(message){
 }
 async function loadProducts(){
   try{
-    const response=await fetch(\`${API}/products\`);
+    const response=await fetch(`${API}/products`);
     if(!response.ok) throw new Error("Catalogue unavailable");
     const data=await response.json();
     products=Array.isArray(data.products)?data.products:data;
@@ -51,7 +51,7 @@ function renderProducts(){
     grid.innerHTML='<p class="empty-products">No products found. Try another search.</p>';
     return;
   }
-  grid.innerHTML=filtered.map(p=>\`
+  grid.innerHTML=filtered.map(p=>`
     <article class="product-card">
       <div class="product-image-wrap">
         <img class="product-image" src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy">
@@ -66,7 +66,7 @@ function renderProducts(){
           <button class="details-link" data-detail="${safe(p.id)}">View details</button>
         </div>
       </div>
-    </article>\`).join("");
+    </article>`).join("");
 }
 function safe(value){
   return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -93,7 +93,7 @@ function updateCart(){
     container.innerHTML='<p class="empty-cart">Your bag is waiting for something lovely.</p>';
     return;
   }
-  container.innerHTML=cart.map(item=>\`
+  container.innerHTML=cart.map(item=>`
     <div class="cart-item">
       <img src="${safe(item.image)}" alt="${safe(item.name)}">
       <div>
@@ -106,7 +106,7 @@ function updateCart(){
         </div>
       </div>
       <button class="remove-item" data-remove="${safe(item.id)}">Remove</button>
-    </div>\`).join("");
+    </div>`).join("");
 }
 function changeQuantity(id,change){
   const item=cart.find(p=>String(p.id)===String(id));
@@ -130,7 +130,7 @@ function closeCart(){
 function openProduct(id){
   const p=products.find(item=>String(item.id)===String(id));
   if(!p)return;
-  $("productDetail").innerHTML=\`
+  $("productDetail").innerHTML=`
     <div class="detail-layout">
       <img src="${safe(p.image)}" alt="${safe(p.name)}">
       <div class="detail-copy">
@@ -144,7 +144,7 @@ function openProduct(id){
         <p>${Number(p.stock)>0?"In stock — "+Number(p.stock)+" available":"Out of stock"}</p>
         <button class="primary-button" data-add="${safe(p.id)}" ${Number(p.stock)<=0?"disabled":""}>Add to bag ↗</button>
       </div>
-    </div>\`;
+    </div>`;
   $("productModal").classList.add("open");
   $("productModal").setAttribute("aria-hidden","false");
   document.body.classList.add("no-scroll");
@@ -163,14 +163,14 @@ function showCheckout(){
   if(!cart.length){toast("Your bag is empty.");return;}
   const total=cart.reduce((sum,item)=>sum+Number(item.price)*Number(item.quantity),0);
   closeCart();
-  $("productDetail").innerHTML=\`
+  $("productDetail").innerHTML=`
     <div class="checkout-panel">
       <p class="eyebrow">SECURE ORDER · CASH ON DELIVERY</p>
       <h2>Delivery details</h2>
       <p class="checkout-intro">Enter your details so we can deliver your RaVastra order.</p>
       <div class="checkout-summary">
         <h3>Order summary</h3>
-        ${cart.map(item=>\`<div class="checkout-line"><span>${safe(item.name)} × ${Number(item.quantity)}</span><strong>${money(Number(item.price)*Number(item.quantity))}</strong></div>\`).join("")}
+        ${cart.map(item=>`<div class="checkout-line"><span>${safe(item.name)} × ${Number(item.quantity)}</span><strong>${money(Number(item.price)*Number(item.quantity))}</strong></div>`).join("")}
         <div class="checkout-line checkout-total"><span>Total payable (COD)</span><strong>${money(total)}</strong></div>
       </div>
       <form id="checkoutForm" class="checkout-form">
@@ -188,7 +188,7 @@ function showCheckout(){
           <button type="submit" class="primary-button" id="placeOrderButton">Place COD order ↗</button>
         </div>
       </form>
-    </div>\`;
+    </div>`;
   $("productModal").classList.add("open");
   $("productModal").setAttribute("aria-hidden","false");
   document.body.classList.add("no-scroll");
@@ -209,7 +209,7 @@ async function placeOrder(event){
   button.textContent="Placing order...";
   message.textContent="Please wait while we securely submit your COD order.";
   try{
-    const response=await fetch(\`${API}/orders\`,{
+    const response=await fetch(`${API}/orders`,{
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({customer,items,paymentMethod:"COD"})
@@ -218,7 +218,7 @@ async function placeOrder(event){
     if(!response.ok)throw new Error(result.message||"Order could not be placed. Please check your details and try again.");
     cart=[];
     saveCart();
-    $("productDetail").innerHTML=\`
+    $("productDetail").innerHTML=`
       <div class="order-success">
         <p class="eyebrow">THANK YOU FOR CHOOSING RAVASTRA</p>
         <h2>Your order is placed!</h2>
@@ -227,7 +227,7 @@ async function placeOrder(event){
         <p>Total payable on delivery: <strong>${money(result.total)}</strong></p>
         <p>Our team will process your order. You can close this window and continue shopping.</p>
         <button class="primary-button" data-close-modal>Continue shopping ↗</button>
-      </div>\`;
+      </div>`;
   }catch(error){
     message.textContent=error.message||"Order could not be placed. Please try again.";
     button.disabled=false;
@@ -241,7 +241,7 @@ async function submitCollection(event){
   const data=Object.fromEntries(new FormData(form).entries());
   message.textContent="Submitting request...";
   try{
-    const response=await fetch(\`${API}/collections\`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+    const response=await fetch(`${API}/collections`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
     const result=await response.json();
     if(!response.ok)throw new Error(result.message||"Request could not be submitted.");
     message.textContent="Request received! Your request ID: "+(result.requestNumber||"Submitted");
