@@ -42,20 +42,33 @@ function renderProducts(){
   const grid=$("productGrid");
   if(!grid)return;
   const search=($("productSearch")?.value||"").toLowerCase().trim();
-  const filtered=products.filter(p=>{
+  const priceRange=$("priceFilter")?.value||"all";
+  const sortBy=$("sortProducts")?.value||"featured";
+  const inStockOnly=$("inStockOnly")?.checked||false;
+  let filtered=products.filter(p=>{
     const categoryMatch=activeCategory==="All"||p.category===activeCategory;
-    const searchMatch=[p.name,p.category,p.materials].join(" ").toLowerCase().includes(search);
-    return categoryMatch&&searchMatch;
+    const searchMatch=[p.name,p.category,p.materials,p.description].join(" ").toLowerCase().includes(search);
+    const price=Number(p.price)||0;
+    const priceMatch=priceRange==="all"||(priceRange==="1000+"?price>=1000:(price>=Number(priceRange.split("-")[0])&&price<=Number(priceRange.split("-")[1])));
+    const stockMatch=!inStockOnly||Number(p.stock)>0;
+    return categoryMatch&&searchMatch&&priceMatch&&stockMatch;
   });
+  if(sortBy==="price-low")filtered.sort((a,b)=>Number(a.price)-Number(b.price));
+  else if(sortBy==="price-high")filtered.sort((a,b)=>Number(b.price)-Number(a.price));
+  else if(sortBy==="name")filtered.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  else if(sortBy==="newest")filtered.sort((a,b)=>new Date(b.created_at||b.createdAt||0)-new Date(a.created_at||a.createdAt||0));
+  else if(sortBy==="popular")filtered.sort((a,b)=>Number(b.rating_average||0)-Number(a.rating_average||0)||Number(b.rating_count||0)-Number(a.rating_count||0));
+  const results=$("catalogueResults");
+  if(results)results.textContent=filtered.length+" product"+(filtered.length===1?"":"s")+" found";
   if(!filtered.length){
-    grid.innerHTML='<p class="empty-products">No products found. Try another search.</p>';
+    grid.innerHTML='<p class="empty-products">No products found. Try changing your search or filters.</p>';
     return;
   }
   grid.innerHTML=filtered.map(p=>`
     <article class="product-card">
       <a class="product-image-link" href="/product.html?id=${encodeURIComponent(p.id)}" aria-label="View ${safe(p.name)} details">
         <div class="product-image-wrap">
-          <img class="product-image" src="${safe(String(p.image||"").trim().split(/\s+/)[0])}" alt="${safe(p.name)}" loading="lazy">
+          <img class="product-image" src="${safe(String(p.image||"").trim().split(/\\s+/)[0])}" alt="${safe(p.name)}" loading="lazy">
           <span class="product-tag">${safe(p.category||"RaVastra")}</span>
         </div>
       </a>
@@ -65,7 +78,7 @@ function renderProducts(){
         <div class="product-price">${money(p.price)}</div>
         <a class="product-rating-summary" href="/product.html?id=${encodeURIComponent(p.id)}#reviewsSection">${Number(p.rating_count)>0?"★ "+Number(p.rating_average).toFixed(1)+" · "+Number(p.rating_count)+" rating(s)":"☆ No ratings yet"} · Read reviews</a>
         <div class="product-bottom">
-          <button class="add-cart" data-add="${safe(p.id)}">Add to bag +</button>
+          <button class="add-cart" data-add="${safe(p.id)}" ${Number(p.stock)<=0?"disabled":""}>${Number(p.stock)<=0?"Out of stock":"Add to bag +"}</button>
           <a class="details-link" href="/product.html?id=${encodeURIComponent(p.id)}">View details</a>
         </div>
       </div>
@@ -332,6 +345,9 @@ $("cartClose").addEventListener("click",closeCart);
 $("cartOverlay").addEventListener("click",closeCart);
 $("checkoutButton").addEventListener("click",showCheckout);
 $("productSearch").addEventListener("input",renderProducts);
+$("priceFilter").addEventListener("change",renderProducts);
+$("sortProducts").addEventListener("change",renderProducts);
+$("inStockOnly").addEventListener("change",renderProducts);
 $("collectionForm").addEventListener("submit",submitCollection);
 $("menuToggle").addEventListener("click",()=>$("mainNav").classList.toggle("open"));
 $("mainNav").addEventListener("click",event=>{if(event.target.closest("a"))$("mainNav").classList.remove("open");});
