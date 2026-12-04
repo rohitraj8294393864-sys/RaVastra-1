@@ -248,6 +248,8 @@ async function ensureCouponTable(db) {
     catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
   }
   await db.prepare("CREATE TABLE IF NOT EXISTS coupon_redemptions (order_number TEXT PRIMARY KEY, code TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("INSERT OR IGNORE INTO coupon_redemptions(order_number,code) SELECT order_number,coupon_code FROM orders WHERE coupon_code IS NOT NULL AND coupon_code<>''").run();
+  await db.prepare("UPDATE coupons SET used_count=MAX(used_count,(SELECT COUNT(*) FROM coupon_redemptions WHERE code=coupons.code))").run();
   for (const [column,definition] of [["coupon_code","TEXT"],["discount_amount","INTEGER NOT NULL DEFAULT 0"]]) {
     try { await db.prepare("ALTER TABLE orders ADD COLUMN "+column+" "+definition).run(); }
     catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
