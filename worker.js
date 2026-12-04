@@ -494,7 +494,7 @@ async function adminRoutes(request,env,url) {
     }
     if(method==="GET" && path==="/api/admin/collections"){
       await ensureCollectionTable(db);
-      const r=await db.prepare("SELECT id,request_number,customer_name,phone,material,quantity,address,status,created_at FROM collection_requests ORDER BY created_at DESC LIMIT 200").all();
+      const r=await db.prepare("SELECT id,request_number,customer_name,phone,email,material,quantity,address,status,created_at FROM collection_requests ORDER BY created_at DESC LIMIT 200").all();
       return adminJson({success:true,requests:r.results||[]});
     }
     const collectionMatch=path.match(/^\/api\/admin\/collections\/(\d+)$/);
