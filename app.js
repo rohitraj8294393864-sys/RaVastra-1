@@ -55,7 +55,7 @@ function renderProducts(){
     <article class="product-card">
       <a class="product-image-link" href="/product.html?id=${encodeURIComponent(p.id)}" aria-label="View ${safe(p.name)} details">
         <div class="product-image-wrap">
-          <img class="product-image" src="${safe(String(p.image||"").trim().split(/\\s+/)[0])}" alt="${safe(p.name)}" loading="lazy">
+          <img class="product-image" src="${safe(String(p.image||"").trim().split(/\s+/)[0])}" alt="${safe(p.name)}" loading="lazy">
           <span class="product-tag">${safe(p.category||"RaVastra")}</span>
         </div>
       </a>
