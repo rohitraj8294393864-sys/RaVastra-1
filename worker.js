@@ -243,6 +243,11 @@ async function ensureCouponTable(db) {
     )
   `).run();
   await db.prepare("INSERT OR IGNORE INTO coupons(code,discount_percent,minimum_order,expires_on,active) VALUES('RAVASTRA10',10,500,'2026-12-31',1)").run();
+  for (const [column,definition] of [["usage_limit","INTEGER"],["used_count","INTEGER NOT NULL DEFAULT 0"]]) {
+    try { await db.prepare("ALTER TABLE coupons ADD COLUMN "+column+" "+definition).run(); }
+    catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
+  }
+  await db.prepare("CREATE TABLE IF NOT EXISTS coupon_redemptions (order_number TEXT PRIMARY KEY, code TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   for (const [column,definition] of [["coupon_code","TEXT"],["discount_amount","INTEGER NOT NULL DEFAULT 0"]]) {
     try { await db.prepare("ALTER TABLE orders ADD COLUMN "+column+" "+definition).run(); }
     catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
@@ -250,9 +255,10 @@ async function ensureCouponTable(db) {
 }
 async function checkCoupon(db, code, amount) {
   await ensureCouponTable(db);
-  const coupon=await db.prepare("SELECT code,discount_percent,minimum_order,expires_on,active FROM coupons WHERE code=? COLLATE NOCASE").bind(code).first();
+  const coupon=await db.prepare("SELECT code,discount_percent,minimum_order,expires_on,active,usage_limit,used_count FROM coupons WHERE code=? COLLATE NOCASE").bind(code).first();
   if(!coupon || Number(coupon.active)!==1) return {valid:false,message:"Invalid coupon code."};
   if(coupon.expires_on < new Date().toISOString().slice(0,10)) return {valid:false,message:"This coupon has expired."};
+  if(coupon.usage_limit!==null && coupon.usage_limit!==undefined && Number(coupon.used_count)>=Number(coupon.usage_limit)) return {valid:false,message:"This coupon usage limit has been reached."};
   if(Number(amount)<Number(coupon.minimum_order)) return {valid:false,message:"Minimum order for this coupon is ₹"+Number(coupon.minimum_order).toLocaleString("en-IN")+"."};
   const discount=Math.min(Number(amount),Math.floor(Number(amount)*Number(coupon.discount_percent)/100));
   return {valid:true,code:coupon.code,discount,percent:Number(coupon.discount_percent),minimumOrder:Number(coupon.minimum_order),expiresOn:coupon.expires_on};
@@ -447,8 +453,20 @@ async function createOrder(env, body) {
   // If an order cannot be inserted, the order-item
   // foreign key prevents a partial order from being saved.
   const statements = [];
+  if(couponCode) {
+    statements.push(db.prepare("INSERT INTO coupon_redemptions(order_number,code) SELECT ?,? WHERE EXISTS (SELECT 1 FROM coupons WHERE code=? AND active=1 AND expires_on>=? AND (usage_limit IS NULL OR used_count<usage_limit))").bind(orderNumber,couponCode,couponCode,new Date().toISOString().slice(0,10)));
+    statements.push(db.prepare("UPDATE coupons SET used_count=used_count+1 WHERE code=? AND EXISTS (SELECT 1 FROM coupon_redemptions WHERE order_number=?)").bind(couponCode,orderNumber));
+  }
   if(pointsToRedeem>0) statements.push(db.prepare("INSERT INTO loyalty_ledger(email,points,type,reference) SELECT ?,?,'redeem',? WHERE (SELECT COALESCE(SUM(points),0) FROM loyalty_ledger WHERE email=?) >= ?").bind(loyaltyEmail,-pointsToRedeem,"redeem:"+orderNumber,loyaltyEmail,pointsToRedeem));
-  statements.push(insertOrder);
+  if(couponCode) {
+    const originalInsert=insertOrder;
+    // The order is inserted only when its coupon usage slot was reserved in this same D1 batch.
+    statements.push(db.prepare(originalInsert.sql.replace("AND (? = 0 OR EXISTS (SELECT 1 FROM loyalty_ledger WHERE reference=? AND email=? AND points=?))","AND (? = 0 OR EXISTS (SELECT 1 FROM loyalty_ledger WHERE reference=? AND email=? AND points=?)) AND EXISTS (SELECT 1 FROM coupon_redemptions WHERE order_number=?)")).bind(
+      orderNumber, name, phone, email, address, city, state, pincode, subtotal, total, couponCode, discountAmount, pointsToRedeem,
+      ...productIds, productIds.length, ...productIds.flatMap(id => [id, quantities.get(id)]),
+      pointsToRedeem,"redeem:"+orderNumber,loyaltyEmail,-pointsToRedeem,orderNumber
+    ));
+  } else statements.push(insertOrder);
 
   for (const item of orderItems) {
     statements.push(
@@ -591,16 +609,17 @@ async function adminRoutes(request,env,url) {
     if(method==="GET" && path==="/api/admin/me") return adminJson({success:true,username:admin.username});
     if(method==="GET" && path==="/api/admin/coupons"){
       await ensureCouponTable(db);
-      const r=await db.prepare("SELECT code,discount_percent,minimum_order,expires_on,active FROM coupons ORDER BY code").all();
+      const r=await db.prepare("SELECT code,discount_percent,minimum_order,expires_on,active,usage_limit,used_count FROM coupons ORDER BY code").all();
       return adminJson({success:true,coupons:r.results||[]});
     }
     if(method==="POST" && path==="/api/admin/coupons"){
       await ensureCouponTable(db);
       const b=await request.json(), code=String(b.code||"").trim().toUpperCase();
       const percent=Number(b.discount_percent), minimum=Number(b.minimum_order), expires=String(b.expires_on||"").trim();
+      const limit=b.usage_limit===""||b.usage_limit===null||b.usage_limit===undefined?null:Number(b.usage_limit);
       if(!/^[A-Z0-9_-]{3,30}$/.test(code)) return adminJson({success:false,message:"Coupon code must be 3-30 letters, numbers, hyphens or underscores."},400);
-      if(!Number.isInteger(percent)||percent<1||percent>90||!Number.isSafeInteger(minimum)||minimum<0||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(expires)) return adminJson({success:false,message:"Enter a discount from 1-90%, a valid minimum order and expiry date."},400);
-      try { await db.prepare("INSERT INTO coupons(code,discount_percent,minimum_order,expires_on,active) VALUES(?,?,?,?,?)").bind(code,percent,minimum,expires,b.active===false?0:1).run(); }
+      if(!Number.isInteger(percent)||percent<1||percent>90||!Number.isSafeInteger(minimum)||minimum<0||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(expires)||!(limit===null||(Number.isSafeInteger(limit)&&limit>0))) return adminJson({success:false,message:"Enter a discount from 1-90%, valid minimum order, expiry and usage limit."},400);
+      try { await db.prepare("INSERT INTO coupons(code,discount_percent,minimum_order,expires_on,active,usage_limit) VALUES(?,?,?,?,?,?)").bind(code,percent,minimum,expires,b.active===false?0:1,limit).run(); }
       catch(error) { if(String(error?.message||error).toLowerCase().includes("unique")) return adminJson({success:false,message:"This coupon code already exists."},409); throw error; }
       return adminJson({success:true,message:"Coupon created."},201);
     }
@@ -609,8 +628,9 @@ async function adminRoutes(request,env,url) {
       await ensureCouponTable(db);
       const code=decodeURIComponent(couponMatch[1]).toUpperCase(), b=await request.json();
       const percent=Number(b.discount_percent), minimum=Number(b.minimum_order), expires=String(b.expires_on||"").trim();
-      if(!Number.isInteger(percent)||percent<1||percent>90||!Number.isSafeInteger(minimum)||minimum<0||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(expires)||![true,false,0,1].includes(b.active)) return adminJson({success:false,message:"Enter valid coupon settings."},400);
-      const r=await db.prepare("UPDATE coupons SET discount_percent=?,minimum_order=?,expires_on=?,active=? WHERE code=?").bind(percent,minimum,expires,b.active===true||b.active===1?1:0,code).run();
+      const limit=b.usage_limit===""||b.usage_limit===null||b.usage_limit===undefined?null:Number(b.usage_limit);
+      if(!Number.isInteger(percent)||percent<1||percent>90||!Number.isSafeInteger(minimum)||minimum<0||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(expires)||!(limit===null||(Number.isSafeInteger(limit)&&limit>0))||![true,false,0,1].includes(b.active)) return adminJson({success:false,message:"Enter valid coupon settings."},400);
+      const r=await db.prepare("UPDATE coupons SET discount_percent=?,minimum_order=?,expires_on=?,active=?,usage_limit=? WHERE code=?").bind(percent,minimum,expires,b.active===true||b.active===1?1:0,limit,code).run();
       return adminJson({success:true,changes:r.meta?.changes||0,message:"Coupon updated."});
     }
     if(method==="GET" && path==="/api/admin/products"){
@@ -788,7 +808,7 @@ export default {
       if (request.method === "GET" && path === "/api/coupons") {
         await ensureCouponTable(env.DB);
         const today=new Date().toISOString().slice(0,10);
-        const r=await env.DB.prepare("SELECT code,discount_percent,minimum_order,expires_on FROM coupons WHERE active=1 AND expires_on>=? ORDER BY discount_percent DESC, code ASC").bind(today).all();
+        const r=await env.DB.prepare("SELECT code,discount_percent,minimum_order,expires_on,usage_limit,used_count FROM coupons WHERE active=1 AND expires_on>=? AND (usage_limit IS NULL OR used_count<usage_limit) ORDER BY discount_percent DESC, code ASC").bind(today).all();
         return json({success:true,coupons:r.results||[]});
       }
 
