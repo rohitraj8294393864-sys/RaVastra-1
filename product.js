@@ -47,7 +47,7 @@ async function loadProduct() {
     if (!product) throw new Error("This product is unavailable or has been removed.");
     document.title = product.name + " | RaVastra";
     $("breadcrumbName").textContent = product.name;
-    galleryImages = [...new Set(String(product.image || "").split(/[\n,]+/).map(url => url.trim().split(/\s+/)[0]).filter(url => /^https?:\/\//i.test(url)))];
+    galleryImages = [...new Set((String(product.image || "").match(/https?:\/\/[^\s,]+/gi) || []).map(url => url.trim()).filter(Boolean))];
     if (!galleryImages.length) galleryImages = [""];
     galleryIndex = 0;
     container.innerHTML = `
