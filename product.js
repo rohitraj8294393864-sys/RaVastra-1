@@ -83,6 +83,7 @@ async function loadProduct() {
         </div>
       </section>`;
     renderGallery();
+    renderRelatedProducts(products);
     await loadReviews();
   } catch (error) {
     container.innerHTML = '<p class="empty-products">' + safe(error.message) + ' <a href="/#shop">Return to shop</a>.</p>';
@@ -117,6 +118,43 @@ $("productPageContent").addEventListener("touchend", event => {
   const delta = event.changedTouches[0].screenX - touchStartX;
   if (Math.abs(delta) > 45) moveGallery(delta < 0 ? 1 : -1);
 }, {passive:true});
+
+
+function renderRelatedProducts(allProducts) {
+  const related = allProducts
+    .filter(item => String(item.id) !== String(product.id) && Number(item.stock) > 0)
+    .sort((a,b) => {
+      const aMatch = String(a.category || "").toLowerCase() === String(product.category || "").toLowerCase() ? 1 : 0;
+      const bMatch = String(b.category || "").toLowerCase() === String(product.category || "").toLowerCase() ? 1 : 0;
+      return bMatch - aMatch;
+    })
+    .slice(0,4);
+  if (!related.length) return;
+  const section = document.createElement("section");
+  section.className = "related-products-section";
+  section.innerHTML = `
+    <div class="related-products-heading">
+      <p class="eyebrow">DISCOVER MORE</p>
+      <h2>You may also like</h2>
+    </div>
+    <div class="related-products-grid">
+      ${related.map(item => `
+        <article class="product-card">
+          <a class="product-image-link" href="/product.html?id=${encodeURIComponent(item.id)}">
+            <div class="product-image-wrap">
+              <img class="product-image" src="${safe(String(item.image || "").trim().split(/\\s+/)[0])}" alt="${safe(item.name)}" loading="lazy">
+              <span class="product-tag">${safe(item.category || "RaVastra")}</span>
+            </div>
+          </a>
+          <div class="product-info">
+            <h3 class="product-name"><a href="/product.html?id=${encodeURIComponent(item.id)}">${safe(item.name)}</a></h3>
+            <div class="product-price">${money(item.price)}</div>
+            <a class="details-link" href="/product.html?id=${encodeURIComponent(item.id)}">View details</a>
+          </div>
+        </article>`).join("")}
+    </div>`;
+  $("productPageContent").appendChild(section);
+}
 
 async function loadReviews() {
   const summary = $("detailRatingSummary");
