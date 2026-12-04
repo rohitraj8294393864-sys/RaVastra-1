@@ -31,7 +31,7 @@ function renderCollections(){
       Completed:'Namaste '+(r.customer_name||'')+', aapki RaVastra Give Waste request '+(r.request_number||'')+' successfully complete ho gayi hai. Aapke yogdan se waste ko nayi zindagi mil rahi hai. Dhanyavaad!',
       Rejected:'Namaste '+(r.customer_name||'')+', khed hai ki aapki RaVastra Give Waste request '+(r.request_number||'')+' is baar accept nahi ho saki. Jankari ke liye RaVastra team se sampark karein.'
     };
-    const message=messages[status]||('Namaste '+(r.customer_name||'')+', aapki RaVastra request '+(r.request_number||'')+' ka status '+status+' hai.');window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank','noopener');});});
+    const pickupDate=$('[data-pickup-date="'+r.id+'"]').value||r.pickup_date||'';const message=(messages[status]||('Namaste '+(r.customer_name||'')+', aapki RaVastra request '+(r.request_number||'')+' ka status '+status+' hai.'))+(pickupDate?' Expected pickup date: '+pickupDate+'.':'');window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank','noopener');});});
 }
 $('#collectionSearch')?.addEventListener('input',renderCollections);
 $('#collectionStatusFilter')?.addEventListener('change',renderCollections);
