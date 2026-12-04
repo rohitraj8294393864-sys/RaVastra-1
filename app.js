@@ -10,6 +10,7 @@ let cart = JSON.parse(localStorage.getItem("ravastra-cart") || "[]");
 let activeCategory = "All";
 let wishlist = JSON.parse(localStorage.getItem("ravastra-wishlist") || "[]").map(String);
 let showWishlistOnly = false;
+let appliedCoupon = null;
 
 const fallbackProducts = [
   {id:"demo-1",name:"Everyday Recrafted Tote",price:499,category:"Bags & Accessories",materials:"Reclaimed fabric",description:"A practical everyday carry bag made using reclaimed fabric.",image:"https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=700&q=80",stock:10},
@@ -285,6 +286,7 @@ function setCategory(category){
 function showCheckout(){
   if(!cart.length){toast("Your bag is empty.");return;}
   const total=cart.reduce((sum,item)=>sum+Number(item.price)*Number(item.quantity),0);
+  appliedCoupon=null;
   closeCart();
   $("productDetail").innerHTML=`
     <div class="checkout-panel">
@@ -294,7 +296,13 @@ function showCheckout(){
       <div class="checkout-summary">
         <h3>Order summary</h3>
         ${cart.map(item=>`<div class="checkout-line"><span>${safe(item.name)} × ${Number(item.quantity)}</span><strong>${money(Number(item.price)*Number(item.quantity))}</strong></div>`).join("")}
-        <div class="checkout-line checkout-total"><span>Total payable (COD)</span><strong>${money(total)}</strong></div>
+        <div class="checkout-line" id="couponDiscountLine" hidden><span>Coupon discount</span><strong id="couponDiscountValue"></strong></div>
+        <div class="checkout-line checkout-total"><span>Total payable (COD)</span><strong id="checkoutGrandTotal">${money(total)}</strong></div>
+      </div>
+      <div class="coupon-entry" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:14px 0">
+        <label style="flex:1;min-width:180px">Coupon code<input id="couponCodeInput" maxlength="40" placeholder="Enter coupon code" autocomplete="off"></label>
+        <button type="button" class="secondary-button" id="applyCouponButton">Apply</button>
+        <p id="couponMessage" class="form-message" style="width:100%;margin:0" aria-live="polite">Use RAVASTRA10 for 10% off orders of ₹500 or more. Valid until 31 Dec 2026.</p>
       </div>
       <form id="checkoutForm" class="checkout-form">
         <label>Full name<input name="name" required maxlength="100" autocomplete="name" placeholder="Your full name"></label>
@@ -315,6 +323,24 @@ function showCheckout(){
   $("productModal").classList.add("open");
   $("productModal").setAttribute("aria-hidden","false");
   document.body.classList.add("no-scroll");
+  $("applyCouponButton").addEventListener("click",async()=>{
+    const input=$("couponCodeInput"),msg=$("couponMessage"),button=$("applyCouponButton");
+    const code=String(input.value||"").trim().toUpperCase();
+    const amount=cart.reduce((sum,item)=>sum+Number(item.price)*Number(item.quantity),0);
+    if(!code){msg.textContent="Please enter a coupon code.";return;}
+    button.disabled=true;button.textContent="Checking...";
+    try{
+      const response=await fetch(API+"/coupons/validate?"+new URLSearchParams({code,amount}));
+      const result=await response.json();
+      if(!response.ok||!result.valid)throw new Error(result.message||"Coupon is not valid.");
+      appliedCoupon={code:result.code,discount:Number(result.discount)};
+      $("couponDiscountLine").hidden=false;
+      $("couponDiscountValue").textContent="-"+money(appliedCoupon.discount);
+      $("checkoutGrandTotal").textContent=money(amount-appliedCoupon.discount);
+      msg.textContent=result.percent+"% discount applied! Minimum order ₹"+Number(result.minimumOrder).toLocaleString("en-IN")+". Valid until "+result.expiresOn+".";
+      input.disabled=true;button.textContent="Applied";button.disabled=true;
+    }catch(error){appliedCoupon=null;msg.textContent=error.message;button.textContent="Apply";button.disabled=false;}
+  });
   // Handle the checkout button directly as a fallback for browsers/pages
   // where delegated form submission is not triggered.
   $("placeOrderButton").addEventListener("click", event => {
@@ -343,11 +369,12 @@ async function placeOrder(event){
     const response=await fetch(`${API}/orders`,{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({customer,items,paymentMethod:"COD"})
+      body:JSON.stringify({customer,items,paymentMethod:"COD",couponCode:appliedCoupon?.code||""})
     });
     const result=await response.json().catch(()=>({message:"Unexpected server response"}));
     if(!response.ok)throw new Error(result.message||"Order could not be placed. Please check your details and try again.");
     cart=[];
+    appliedCoupon=null;
     saveCart();
     $("productDetail").innerHTML=`
       <div class="order-success">
@@ -355,6 +382,7 @@ async function placeOrder(event){
         <h2>Your order is placed!</h2>
         <p>Your Cash on Delivery order has been received successfully.</p>
         <div class="order-number">Order number <strong>${safe(result.orderNumber)}</strong></div>
+        ${result.discountAmount?'<p>Coupon '+safe(result.couponCode)+' discount: <strong>- '+money(result.discountAmount)+'</strong></p>':''}
         <p>Total payable on delivery: <strong>${money(result.total)}</strong></p>
         <p>Our team will process your order. You can close this window and continue shopping.</p>
         <button class="primary-button" data-close-modal>Continue shopping ↗</button>
