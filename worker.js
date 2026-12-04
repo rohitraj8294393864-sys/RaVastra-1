@@ -76,10 +76,12 @@ async function ensureCollectionTable(db) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `).run();
-  try {
-    await db.prepare("ALTER TABLE collection_requests ADD COLUMN email TEXT NOT NULL DEFAULT ''").run();
-  } catch (error) {
-    if (!String(error?.message || error).toLowerCase().includes("duplicate column")) throw error;
+  for (const [column, definition] of [["email","TEXT NOT NULL DEFAULT ''"],["photo_key","TEXT"]]) {
+    try {
+      await db.prepare("ALTER TABLE collection_requests ADD COLUMN " + column + " " + definition).run();
+    } catch (error) {
+      if (!String(error?.message || error).toLowerCase().includes("duplicate column")) throw error;
+    }
   }
 }
 
@@ -110,8 +112,15 @@ async function createCollection(env, formData) {
 
   const requestNumber = "RC" + Date.now();
   const storedMaterial = description ? material + " — " + description : material;
-  await db.prepare("INSERT INTO collection_requests (request_number,customer_name,phone,email,material,quantity,address) VALUES (?,?,?,?,?,?,?)")
-    .bind(requestNumber,name,phone,email,storedMaterial,quantity,address).run();
+  let photoKey = null;
+  if (photo && typeof photo === "object" && photo.size > 0 && env.COLLECTION_PHOTOS) {
+    photoKey = "collections/" + requestNumber + "/" + crypto.randomUUID();
+    await env.COLLECTION_PHOTOS.put(photoKey, photo.stream(), {
+      httpMetadata: { contentType: photo.type }
+    });
+  }
+  await db.prepare("INSERT INTO collection_requests (request_number,customer_name,phone,email,material,quantity,address,photo_key) VALUES (?,?,?,?,?,?,?,?)")
+    .bind(requestNumber,name,phone,email,storedMaterial,quantity,address,photoKey).run();
 
   let notificationSent = false;
   let notificationError = "";
@@ -494,8 +503,19 @@ async function adminRoutes(request,env,url) {
     }
     if(method==="GET" && path==="/api/admin/collections"){
       await ensureCollectionTable(db);
-      const r=await db.prepare("SELECT id,request_number,customer_name,phone,email,material,quantity,address,status,created_at FROM collection_requests ORDER BY created_at DESC LIMIT 200").all();
-      return adminJson({success:true,requests:r.results||[]});
+      const r=await db.prepare("SELECT id,request_number,customer_name,phone,email,material,quantity,address,status,created_at,photo_key FROM collection_requests ORDER BY created_at DESC LIMIT 200").all();
+      const requests=(r.results||[]).map(({photo_key,...item})=>({...item,photoAvailable:!!photo_key}));
+      return adminJson({success:true,requests});
+    }
+    const collectionPhotoMatch=path.match(/^\/api\/admin\/collections\/(\d+)\/photo$/);
+    if(collectionPhotoMatch && method==="GET"){
+      if(!env.COLLECTION_PHOTOS) return adminJson({success:false,message:"Collection photo storage is not configured."},503);
+      await ensureCollectionTable(db);
+      const item=await db.prepare("SELECT photo_key FROM collection_requests WHERE id=?").bind(Number(collectionPhotoMatch[1])).first();
+      if(!item?.photo_key) return adminJson({success:false,message:"No photo is saved for this request."},404);
+      const object=await env.COLLECTION_PHOTOS.get(item.photo_key);
+      if(!object) return adminJson({success:false,message:"Saved photo could not be found."},404);
+      return new Response(object.body,{headers:{"Content-Type":object.httpMetadata?.contentType||"application/octet-stream","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
     }
     const collectionMatch=path.match(/^\/api\/admin\/collections\/(\d+)$/);
     if(collectionMatch && method==="PATCH"){
