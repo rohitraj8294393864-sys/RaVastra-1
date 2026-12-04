@@ -450,3 +450,11 @@ body.no-scroll { overflow: hidden; }
  .catalogue-controls .stock-filter{width:100%}
  .catalogue-results{text-align:left;margin:4px 0 10px}
 }
+
+
+/* RaVastra wishlist */
+.product-image-wrap{position:relative}
+.wishlist-heart{position:absolute;z-index:3;top:10px;right:10px;width:36px;height:36px;border:0;border-radius:50%;background:#fff;color:#781b2b;font-size:23px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 9px #0002;cursor:pointer}
+.wishlist-heart.is-saved{color:#d71935}
+.header-action #wishlistCount{width:18px;height:18px;font-size:10px;right:-8px;top:-3px}
+.wishlist-active{color:#ffe8a6!important}
