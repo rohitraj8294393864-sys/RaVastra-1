@@ -26,7 +26,7 @@ function toast(message){
 }
 async function loadProducts(){
   try{
-    const response=await fetch(\`\${API}/products\`);
+    const response=await fetch(\`${API}/products\`);
     if(!response.ok) throw new Error("Catalogue unavailable");
     const data=await response.json();
     products=Array.isArray(data.products)?data.products:data;
@@ -54,16 +54,16 @@ function renderProducts(){
   grid.innerHTML=filtered.map(p=>\`
     <article class="product-card">
       <div class="product-image-wrap">
-        <img class="product-image" src="\${safe(p.image)}" alt="\${safe(p.name)}" loading="lazy">
-        <span class="product-tag">\${safe(p.category||"RaVastra")}</span>
+        <img class="product-image" src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy">
+        <span class="product-tag">${safe(p.category||"RaVastra")}</span>
       </div>
       <div class="product-info">
-        <div class="product-category">\${safe(p.category||"Collection")}</div>
-        <h3 class="product-name">\${safe(p.name)}</h3>
-        <div class="product-price">\${money(p.price)}</div>
+        <div class="product-category">${safe(p.category||"Collection")}</div>
+        <h3 class="product-name">${safe(p.name)}</h3>
+        <div class="product-price">${money(p.price)}</div>
         <div class="product-bottom">
-          <button class="add-cart" data-add="\${safe(p.id)}">Add to bag +</button>
-          <button class="details-link" data-detail="\${safe(p.id)}">View details</button>
+          <button class="add-cart" data-add="${safe(p.id)}">Add to bag +</button>
+          <button class="details-link" data-detail="${safe(p.id)}">View details</button>
         </div>
       </div>
     </article>\`).join("");
@@ -95,17 +95,17 @@ function updateCart(){
   }
   container.innerHTML=cart.map(item=>\`
     <div class="cart-item">
-      <img src="\${safe(item.image)}" alt="\${safe(item.name)}">
+      <img src="${safe(item.image)}" alt="${safe(item.name)}">
       <div>
-        <h3>\${safe(item.name)}</h3>
-        <p>\${money(item.price)}</p>
+        <h3>${safe(item.name)}</h3>
+        <p>${money(item.price)}</p>
         <div class="quantity-controls">
-          <button data-qty="\${safe(item.id)}" data-change="-1" aria-label="Decrease quantity">−</button>
-          <span>\${item.quantity}</span>
-          <button data-qty="\${safe(item.id)}" data-change="1" aria-label="Increase quantity">+</button>
+          <button data-qty="${safe(item.id)}" data-change="-1" aria-label="Decrease quantity">−</button>
+          <span>${item.quantity}</span>
+          <button data-qty="${safe(item.id)}" data-change="1" aria-label="Increase quantity">+</button>
         </div>
       </div>
-      <button class="remove-item" data-remove="\${safe(item.id)}">Remove</button>
+      <button class="remove-item" data-remove="${safe(item.id)}">Remove</button>
     </div>\`).join("");
 }
 function changeQuantity(id,change){
@@ -132,17 +132,17 @@ function openProduct(id){
   if(!p)return;
   $("productDetail").innerHTML=\`
     <div class="detail-layout">
-      <img src="\${safe(p.image)}" alt="\${safe(p.name)}">
+      <img src="${safe(p.image)}" alt="${safe(p.name)}">
       <div class="detail-copy">
-        <p class="eyebrow">\${safe(p.category||"RAVASTRA COLLECTION")}</p>
-        <h2>\${safe(p.name)}</h2>
-        <div class="detail-price">\${money(p.price)}</div>
-        <p>\${safe(p.description||"Thoughtfully made by RaVastra.")}</p>
+        <p class="eyebrow">${safe(p.category||"RAVASTRA COLLECTION")}</p>
+        <h2>${safe(p.name)}</h2>
+        <div class="detail-price">${money(p.price)}</div>
+        <p>${safe(p.description||"Thoughtfully made by RaVastra.")}</p>
         <h3>Materials</h3>
-        <p>\${safe(p.materials||"Details will be updated soon.")}</p>
+        <p>${safe(p.materials||"Details will be updated soon.")}</p>
         <h3>Availability</h3>
-        <p>\${Number(p.stock)>0?"In stock — "+Number(p.stock)+" available":"Out of stock"}</p>
-        <button class="primary-button" data-add="\${safe(p.id)" \${Number(p.stock)<=0?"disabled":""}>Add to bag ↗</button>
+        <p>${Number(p.stock)>0?"In stock — "+Number(p.stock)+" available":"Out of stock"}</p>
+        <button class="primary-button" data-add="${safe(p.id)}" ${Number(p.stock)<=0?"disabled":""}>Add to bag ↗</button>
       </div>
     </div>\`;
   $("productModal").classList.add("open");
@@ -170,8 +170,8 @@ function showCheckout(){
       <p class="checkout-intro">Enter your details so we can deliver your RaVastra order.</p>
       <div class="checkout-summary">
         <h3>Order summary</h3>
-        \${cart.map(item=>\`<div class="checkout-line"><span>\${safe(item.name)} × \${Number(item.quantity)}</span><strong>\${money(Number(item.price)*Number(item.quantity))}</strong></div>\`).join("")}
-        <div class="checkout-line checkout-total"><span>Total payable (COD)</span><strong>\${money(total)}</strong></div>
+        ${cart.map(item=>\`<div class="checkout-line"><span>${safe(item.name)} × ${Number(item.quantity)}</span><strong>${money(Number(item.price)*Number(item.quantity))}</strong></div>\`).join("")}
+        <div class="checkout-line checkout-total"><span>Total payable (COD)</span><strong>${money(total)}</strong></div>
       </div>
       <form id="checkoutForm" class="checkout-form">
         <label>Full name<input name="name" required maxlength="100" autocomplete="name" placeholder="Your full name"></label>
@@ -209,7 +209,7 @@ async function placeOrder(event){
   button.textContent="Placing order...";
   message.textContent="Please wait while we securely submit your COD order.";
   try{
-    const response=await fetch(\`\${API}/orders\`,{
+    const response=await fetch(\`${API}/orders\`,{
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({customer,items,paymentMethod:"COD"})
@@ -223,8 +223,8 @@ async function placeOrder(event){
         <p class="eyebrow">THANK YOU FOR CHOOSING RAVASTRA</p>
         <h2>Your order is placed!</h2>
         <p>Your Cash on Delivery order has been received successfully.</p>
-        <div class="order-number">Order number <strong>\${safe(result.orderNumber)}</strong></div>
-        <p>Total payable on delivery: <strong>\${money(result.total)}</strong></p>
+        <div class="order-number">Order number <strong>${safe(result.orderNumber)}</strong></div>
+        <p>Total payable on delivery: <strong>${money(result.total)}</strong></p>
         <p>Our team will process your order. You can close this window and continue shopping.</p>
         <button class="primary-button" data-close-modal>Continue shopping ↗</button>
       </div>\`;
@@ -241,7 +241,7 @@ async function submitCollection(event){
   const data=Object.fromEntries(new FormData(form).entries());
   message.textContent="Submitting request...";
   try{
-    const response=await fetch(\`\${API}/collections\`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+    const response=await fetch(\`${API}/collections\`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
     const result=await response.json();
     if(!response.ok)throw new Error(result.message||"Request could not be submitted.");
     message.textContent="Request received! Your request ID: "+(result.requestNumber||"Submitted");
