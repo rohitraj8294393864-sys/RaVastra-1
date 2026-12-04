@@ -61,6 +61,7 @@ function renderProducts(){
         <div class="product-category">${safe(p.category||"Collection")}</div>
         <h3 class="product-name">${safe(p.name)}</h3>
         <div class="product-price">${money(p.price)}</div>
+        <div class="product-rating-summary">${Number(p.rating_count)>0?"★ "+Number(p.rating_average).toFixed(1)+" · "+Number(p.rating_count)+" rating(s)":"☆ No ratings yet"}</div>
         <div class="product-bottom">
           <button class="add-cart" data-add="${safe(p.id)}">Add to bag +</button>
           <button class="details-link" data-detail="${safe(p.id)}">View details</button>
@@ -137,6 +138,7 @@ function openProduct(id){
         <p class="eyebrow">${safe(p.category||"RAVASTRA COLLECTION")}</p>
         <h2>${safe(p.name)}</h2>
         <div class="detail-price">${money(p.price)}</div>
+        <p class="detail-rating-summary" id="detailRatingSummary">Loading ratings...</p>
         <p>${safe(p.description||"Thoughtfully made by RaVastra.")}</p>
         <h3>Materials</h3>
         <p>${safe(p.materials||"Details will be updated soon.")}</p>
@@ -144,10 +146,40 @@ function openProduct(id){
         <p>${Number(p.stock)>0?"In stock — "+Number(p.stock)+" available":"Out of stock"}</p>
         <button class="primary-button" data-add="${safe(p.id)}" ${Number(p.stock)<=0?"disabled":""}>Add to bag ↗</button>
       </div>
-    </div>`;
+    </div>
+    <section class="reviews-panel">
+      <h3>Customer ratings & reviews</h3>
+      <div id="productReviewsList"><p>Loading reviews...</p></div>
+      <form id="productReviewForm" class="review-form" data-product-id="${safe(p.id)}">
+        <h4>Rate this product</h4>
+        <label>Your name<input name="name" maxlength="80" required placeholder="Enter your name"></label>
+        <label>Your rating<select name="rating" required><option value="">Choose stars</option><option value="5">★★★★★ - Excellent</option><option value="4">★★★★ - Very good</option><option value="3">★★★ - Good</option><option value="2">★★ - Fair</option><option value="1">★ - Poor</option></select></label>
+        <label>Your review<textarea name="review" rows="3" maxlength="500" required placeholder="Share your experience with this product"></textarea></label>
+        <button class="primary-button" type="submit">Submit rating</button>
+        <p class="review-message" id="reviewMessage" aria-live="polite"></p>
+      </form>
+    </section>`;
   $("productModal").classList.add("open");
+  loadProductReviews(p.id);
   $("productModal").setAttribute("aria-hidden","false");
   document.body.classList.add("no-scroll");
+}
+async function loadProductReviews(productId){
+  const list=$("productReviewsList");
+  const summary=$("detailRatingSummary");
+  try{
+    const response=await fetch(`${API}/reviews?productId=${encodeURIComponent(productId)}`);
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.message||"Could not load reviews.");
+    summary.textContent=data.count?("★ "+Number(data.average).toFixed(1)+" out of 5 · "+data.count+" rating(s)"):"No ratings yet — be the first to rate this product.";
+    list.innerHTML=data.reviews.length?data.reviews.map(r=>`
+      <article class="customer-review">
+        <div class="review-stars">${"★".repeat(Number(r.rating))}${"☆".repeat(5-Number(r.rating))}</div>
+        <strong>${safe(r.customer_name)}</strong>
+        <p>${safe(r.review)}</p>
+        <small>${safe(r.created_at)}</small>
+      </article>`).join(""):'<p class="no-reviews">No customer reviews yet.</p>';
+  }catch(error){summary.textContent="Ratings temporarily unavailable.";list.textContent=error.message;}
 }
 function closeProduct(){
   $("productModal").classList.remove("open");
@@ -274,8 +306,24 @@ document.addEventListener("click",event=>{
   if(event.target.closest("[data-close-modal]"))closeProduct();
   if(event.target.closest("#backToBag")){closeProduct();openCart();}
 });
-document.addEventListener("submit",event=>{
-  if(event.target.id==="checkoutForm")placeOrder(event);
+document.addEventListener("submit",async event=>{
+  if(event.target.id==="checkoutForm"){placeOrder(event);return;}
+  if(event.target.id==="productReviewForm"){
+    event.preventDefault();
+    const form=event.target,button=form.querySelector('button[type="submit"]'),message=$("reviewMessage");
+    const values=Object.fromEntries(new FormData(form).entries());
+    button.disabled=true;button.textContent="Submitting...";
+    try{
+      const response=await fetch(`${API}/reviews`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({productId:Number(form.dataset.productId),name:values.name,rating:Number(values.rating),review:values.review})});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.message||"Could not submit rating.");
+      message.textContent="Thank you! Your rating has been submitted.";
+      form.reset();
+      await loadProductReviews(form.dataset.productId);
+      await loadProducts();
+    }catch(error){message.textContent=error.message;}
+    finally{button.disabled=false;button.textContent="Submit rating";}
+  }
 });
 $("cartOpen").addEventListener("click",openCart);
 $("cartClose").addEventListener("click",closeCart);
