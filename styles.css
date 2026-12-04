@@ -486,3 +486,13 @@ body.no-scroll { overflow: hidden; }
 .track-order-total{border-top:1px solid #eee0da;padding-top:12px;color:#781b2b}
 .track-order-card .track-progress.is-cancelled .track-step span{border-color:#c55;color:#b22}
 @media(max-width:680px){.track-order-form{grid-template-columns:1fr}.track-order-form .primary-button{width:100%}.track-order-card{padding:14px}.track-order-card h3{font-size:20px}.track-step small{font-size:9px}}
+
+
+/* Recently viewed products */
+.recently-viewed-section { padding-top: 34px; }
+.recently-viewed-section[hidden] { display: none; }
+.recently-viewed-section .product-grid { margin-top: 22px; }
+.recently-viewed-section .product-image-wrap { position: relative; }
+@media (max-width: 640px) {
+  .recently-viewed-section { padding-top: 22px; }
+}
