@@ -73,7 +73,7 @@ function renderMerchandisingSections(){
       </a>
       <div class="product-info">
         <h3 class="product-name"><a href="/product.html?id=${encodeURIComponent(p.id)}">${safe(p.name)}</a></h3>
-        <div class="product-price">${money(p.price)}</div>
+        <div class="product-price">${priceMarkup(p)}</div>
         <p class="merchandising-proof">${Number(p[metric])} ${label==="Best Seller"?"sold":"sold in the last 30 days"}</p>
         <div class="product-bottom"><a class="details-link" href="/product.html?id=${encodeURIComponent(p.id)}">View details</a></div>
       </div>
@@ -94,7 +94,7 @@ function renderProducts(){
     const categoryMatch=activeCategory==="All"||p.category===activeCategory;
     const wishlistMatch=!showWishlistOnly||wishlist.includes(String(p.id));
     const searchMatch=[p.name,p.category,p.materials,p.description].join(" ").toLowerCase().includes(search);
-    const price=Number(p.price)||0;
+    const price=effectivePrice(p);
     const priceMatch=priceRange==="all"||(priceRange==="1000+"?price>=1000:(price>=Number(priceRange.split("-")[0])&&price<=Number(priceRange.split("-")[1])));
     const stockMatch=!inStockOnly||Number(p.stock)>0;
     return categoryMatch&&wishlistMatch&&searchMatch&&priceMatch&&stockMatch;
@@ -122,7 +122,7 @@ function renderProducts(){
       <div class="product-info">
         <div class="product-category">${safe(p.category||"Collection")}</div>
         <h3 class="product-name"><a href="/product.html?id=${encodeURIComponent(p.id)}">${safe(p.name)}</a></h3>
-        <div class="product-price">${money(p.price)}</div>
+        <div class="product-price">${priceMarkup(p)}</div>
         <a class="product-rating-summary" href="/product.html?id=${encodeURIComponent(p.id)}#reviewsSection">${Number(p.rating_count)>0?"★ "+Number(p.rating_average).toFixed(1)+" · "+Number(p.rating_count)+" rating(s)":"☆ No ratings yet"} · Read reviews</a>
         <div class="product-bottom">
           <button class="add-cart" data-add="${safe(p.id)}" ${Number(p.stock)<=0?"disabled":""}>${Number(p.stock)<=0?"Out of stock":"Add to bag +"}</button>
@@ -147,7 +147,7 @@ function renderRecentlyViewed(){
       <div class="product-info">
         <div class="product-category">${safe(p.category||"Collection")}</div>
         <h3 class="product-name"><a href="/product.html?id=${encodeURIComponent(p.id)}">${safe(p.name)}</a></h3>
-        <div class="product-price">${money(p.price)}</div>
+        <div class="product-price">${priceMarkup(p)}</div>
         <div class="product-bottom"><a class="details-link" href="/product.html?id=${encodeURIComponent(p.id)}">View details</a></div>
       </div>
     </article>`).join("");
@@ -163,7 +163,7 @@ function addToCart(id){
   if(existing){
     if(existing.quantity>=Number(product.stock)){toast("Available stock limit reached.");openCart();return;}
     existing.quantity++;
-  }else cart.push({id:product.id,name:product.name,price:Number(product.price),image:product.image,quantity:1});
+  }else cart.push({id:product.id,name:product.name,price:effectivePrice(product),image:product.image,quantity:1});
   saveCart();
   openCart();
 }
@@ -224,7 +224,7 @@ function openProduct(id){
       <div class="detail-copy">
         <p class="eyebrow">${safe(p.category||"RAVASTRA COLLECTION")}</p>
         <h2>${safe(p.name)}</h2>
-        <div class="detail-price">${money(p.price)}</div>
+        <div class="detail-price">${priceMarkup(p)}</div>
         <p class="detail-rating-summary" id="detailRatingSummary">Loading ratings...</p>
         <p>${safe(p.description||"Thoughtfully made by RaVastra.")}</p>
         <h3>Materials</h3>
