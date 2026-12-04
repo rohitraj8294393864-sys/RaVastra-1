@@ -219,6 +219,7 @@ async function sendOrderNotification(env, details) {
 
 async function createOrder(env, body) {
   const db = env.DB;
+  await ensureProductSaleColumn(db);
   const customer = body.customer || body;
 
   const name = String(customer.name || customer.customer_name || "").trim();
@@ -287,7 +288,7 @@ async function createOrder(env, body) {
   const placeholders = productIds.map(() => "?").join(",");
 
   const productResult = await db.prepare(`
-    SELECT id, name, price, stock, active
+    SELECT id, name, price, sale_price, stock, active
     FROM products
     WHERE id IN (${placeholders})
   `).bind(...productIds).all();
