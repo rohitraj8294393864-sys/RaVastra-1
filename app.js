@@ -54,7 +54,34 @@ async function loadProducts(){
     $("catalogueNote").textContent="Preview catalogue: sample products only. Live products will appear after database setup.";
   }
   renderProducts();
+  renderMerchandisingSections();
   renderRecentlyViewed();
+}
+function renderMerchandisingSections(){
+  const bestSection=$("bestSellersSection"), bestGrid=$("bestSellersGrid");
+  const trendSection=$("trendingSection"), trendGrid=$("trendingGrid");
+  if(!bestSection||!bestGrid||!trendSection||!trendGrid)return;
+  const available=products.filter(p=>Number(p.stock)>0);
+  const best=available.filter(p=>Number(p.units_sold)>0)
+    .sort((x,y)=>Number(y.units_sold)-Number(x.units_sold)).slice(0,4);
+  const trending=available.filter(p=>Number(p.recent_units_sold)>0)
+    .sort((x,y)=>Number(y.recent_units_sold)-Number(x.recent_units_sold)).slice(0,4);
+  const cards=(items,label,metric)=>items.map(p=>`
+    <article class="product-card">
+      <a class="product-image-link" href="/product.html?id=${encodeURIComponent(p.id)}" aria-label="View ${safe(p.name)} details">
+        <div class="product-image-wrap"><img class="product-image" src="${safe(String(p.image||"").trim().split(/\\s+/)[0])}" alt="${safe(p.name)}" loading="lazy"><span class="product-tag">${label}</span></div>
+      </a>
+      <div class="product-info">
+        <h3 class="product-name"><a href="/product.html?id=${encodeURIComponent(p.id)}">${safe(p.name)}</a></h3>
+        <div class="product-price">${money(p.price)}</div>
+        <p class="merchandising-proof">${Number(p[metric])} ${label==="Best Seller"?"sold":"sold in the last 30 days"}</p>
+        <div class="product-bottom"><a class="details-link" href="/product.html?id=${encodeURIComponent(p.id)}">View details</a></div>
+      </div>
+    </article>`).join("");
+  bestSection.hidden=best.length===0;
+  bestGrid.innerHTML=cards(best,"Best Seller","units_sold");
+  trendSection.hidden=trending.length===0;
+  trendGrid.innerHTML=cards(trending,"Trending","recent_units_sold");
 }
 function renderProducts(){
   const grid=$("productGrid");
