@@ -358,6 +358,26 @@ function showCheckout(){
   $("productModal").classList.add("open");
   $("productModal").setAttribute("aria-hidden","false");
   document.body.classList.add("no-scroll");
+  // Fill checkout details from the signed-in customer profile, when available.
+  (async()=>{
+    const savedToken=sessionStorage.getItem(customerSessionKey)||"";
+    if(!savedToken)return;
+    try{
+      const response=await fetch(API+"/customer/account",{headers:{Authorization:"Bearer "+savedToken}});
+      if(!response.ok)return;
+      const account=await response.json(),profile=account.profile||{},form=$("checkoutForm");
+      if(!form)return;
+      const fields={name:profile.fullName,phone:profile.phone,email:account.email,address:profile.address,city:profile.city,state:profile.state,pincode:profile.pincode};
+      for(const [name,value] of Object.entries(fields)){
+        const field=form.elements.namedItem(name);
+        if(field && value && !String(field.value||"").trim())field.value=value;
+      }
+      if(profile.fullName||profile.phone||profile.address){
+        const note=document.createElement("p");note.className="form-message checkout-wide";note.textContent="Your saved delivery profile has been filled in. Please check the details before placing your order.";
+        form.insertBefore(note,form.firstChild);
+      }
+    }catch(error){console.warn("Saved checkout profile could not be loaded.",error);}
+  })();
   $("checkoutEmail").addEventListener("input",()=>{
     const current=$("checkoutEmail").value.trim().toLowerCase();
     if(verifiedLoyaltyEmail && current!==verifiedLoyaltyEmail){
