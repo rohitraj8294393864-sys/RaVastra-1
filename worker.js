@@ -723,6 +723,30 @@ async function adminRoutes(request,env,url) {
       }
       return adminJson({success:true,message:"Collection request status updated.",changes:r.meta.changes,emailNotificationSent,emailNotificationError});
     }
+    if(method==="GET" && path==="/api/admin/analytics"){
+      await ensureOrderUpdateColumns(db);
+      await ensureCollectionTable(db);
+      const [summary,topProducts,recentOrders,collections]=await Promise.all([
+        db.prepare(`SELECT COUNT(*) AS totalOrders,
+          SUM(CASE WHEN status='Delivered' THEN 1 ELSE 0 END) AS deliveredOrders,
+          SUM(CASE WHEN status IN ('New','Confirmed') THEN 1 ELSE 0 END) AS pendingOrders,
+          SUM(CASE WHEN status='Processing' THEN 1 ELSE 0 END) AS processingOrders,
+          SUM(CASE WHEN status='Shipped' THEN 1 ELSE 0 END) AS shippedOrders,
+          SUM(CASE WHEN status='Cancelled' THEN 1 ELSE 0 END) AS cancelledOrders,
+          SUM(CASE WHEN status='Delivered' THEN total ELSE 0 END) AS deliveredRevenue,
+          SUM(CASE WHEN status<>'Cancelled' THEN total ELSE 0 END) AS activeOrderValue,
+          SUM(CASE WHEN status<>'Cancelled' THEN 1 ELSE 0 END) AS activeOrders
+          FROM orders`).first(),
+        db.prepare(`SELECT product_id,product_name,SUM(quantity) AS units_sold,
+          SUM(quantity*unit_price) AS sales_value
+          FROM order_items oi JOIN orders o ON o.id=oi.order_id
+          WHERE o.status<>'Cancelled'
+          GROUP BY product_id,product_name ORDER BY units_sold DESC LIMIT 5`).all(),
+        db.prepare("SELECT order_number,customer_name,total,status,created_at FROM orders ORDER BY created_at DESC LIMIT 8").all(),
+        db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status IN ('Pending','New') THEN 1 ELSE 0 END) AS pending FROM collection_requests").first()
+      ]);
+      return adminJson({success:true,summary:summary||{},topProducts:topProducts.results||[],recentOrders:recentOrders.results||[],collections:collections||{}});
+    }
     if(method==="GET" && path==="/api/admin/orders"){
       await ensureOrderUpdateColumns(db);
       const r=await db.prepare("SELECT o.*, (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS item_count FROM orders o ORDER BY o.created_at DESC LIMIT 200").all();
