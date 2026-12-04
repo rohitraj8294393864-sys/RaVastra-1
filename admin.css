@@ -10,3 +10,6 @@
 
 /* Customer-uploaded Give Waste photos */
 .collection-photo-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0 0 16px}.collection-photo-wrap>span{font-size:12px;color:#758076}.collection-photo{display:block;max-width:min(100%,420px);max-height:340px;object-fit:contain;border:1px solid #e1e7df;border-radius:8px;background:#f7f9f6}.collection-no-photo{font-size:12px;color:#7b847c;margin:0 0 12px}
+
+/* Product sale price fields and price display */
+.product-form label small{font-size:11px;color:#788278;font-weight:400}.product-form input[name="sale_price"]{border-color:#d6b77e}
