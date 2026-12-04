@@ -558,6 +558,16 @@ export default {
         return await createCollection(env, formData);
       }
 
+      if (request.method === "GET" && path === "/api/orders/track") {
+        const orderNumber=String(url.searchParams.get("orderNumber")||"").trim();
+        const phone=String(url.searchParams.get("phone")||"").replace(/\\s/g,"");
+        if(!orderNumber||! /^[6-9]\\d{9}$/.test(phone)) return json({success:false,message:"Enter a valid order number and 10-digit mobile number."},400);
+        const order=await env.DB.prepare("SELECT id,order_number,status,total,created_at FROM orders WHERE order_number=? AND phone=?").bind(orderNumber,phone).first();
+        if(!order) return json({success:false,message:"Order not found. Please check your order number and mobile number."},404);
+        const rows=await env.DB.prepare("SELECT product_name,quantity,unit_price FROM order_items WHERE order_id=? ORDER BY id").bind(order.id).all();
+        return json({success:true,order,items:rows.results||[]});
+      }
+
       if (request.method === "POST" && path === "/api/orders") {
         const body = await request.json();
         return await createOrder(env, body);
