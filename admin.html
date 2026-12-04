@@ -17,7 +17,7 @@
 </section>
 <section id="dashboard" hidden>
 <div class="welcome"><div><p class="eyebrow">RAVASTRA STORE MANAGEMENT</p><h1>Dashboard</h1><p>Manage catalogue and customer orders.</p></div><button id="refresh">Refresh data</button></div>
-<nav class="tabs"><button data-tab="products" class="selected">Products</button><button data-tab="orders">Orders</button></nav>
+<nav class="tabs"><button data-tab="products" class="selected">Products</button><button data-tab="orders">Orders</button><button data-tab="collections">Give Waste requests</button></nav>
 <section id="productsSection" class="panel">
 <h2>Products</h2><form id="productForm" class="product-form">
 <input type="hidden" name="id"><label>Product name<input name="name" required maxlength="120"></label>
@@ -30,6 +30,7 @@
 </form><p id="productMessage" class="message" aria-live="polite"></p><div id="productList" class="table-wrap"></div>
 </section>
 <section id="ordersSection" class="panel" hidden><h2>Customer orders</h2><p id="orderMessage" class="message"></p><div id="orderList" class="table-wrap"></div></section>
+<section id="collectionsSection" class="panel" hidden><h2>Give Waste collection requests</h2><p>Customer-submitted reusable and old-item details. Photos are sent as email attachments.</p><div id="collectionList" class="table-wrap"></div></section>
 </section>
 </main>
 <footer>RaVastra • Private administration</footer>
