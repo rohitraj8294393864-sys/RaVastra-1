@@ -53,18 +53,20 @@ function renderProducts(){
   }
   grid.innerHTML=filtered.map(p=>`
     <article class="product-card">
-      <div class="product-image-wrap">
-        <img class="product-image" src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy">
-        <span class="product-tag">${safe(p.category||"RaVastra")}</span>
-      </div>
+      <a class="product-image-link" href="/product.html?id=${encodeURIComponent(p.id)}" aria-label="View ${safe(p.name)} details">
+        <div class="product-image-wrap">
+          <img class="product-image" src="${safe(String(p.image||"").trim().split(/\\s+/)[0])}" alt="${safe(p.name)}" loading="lazy">
+          <span class="product-tag">${safe(p.category||"RaVastra")}</span>
+        </div>
+      </a>
       <div class="product-info">
         <div class="product-category">${safe(p.category||"Collection")}</div>
-        <h3 class="product-name">${safe(p.name)}</h3>
+        <h3 class="product-name"><a href="/product.html?id=${encodeURIComponent(p.id)}">${safe(p.name)}</a></h3>
         <div class="product-price">${money(p.price)}</div>
         <div class="product-rating-summary">${Number(p.rating_count)>0?"★ "+Number(p.rating_average).toFixed(1)+" · "+Number(p.rating_count)+" rating(s)":"☆ No ratings yet"}</div>
         <div class="product-bottom">
           <button class="add-cart" data-add="${safe(p.id)}">Add to bag +</button>
-          <button class="details-link" data-detail="${safe(p.id)}">View details</button>
+          <a class="details-link" href="/product.html?id=${encodeURIComponent(p.id)}">View details</a>
         </div>
       </div>
     </article>`).join("");
@@ -296,7 +298,7 @@ document.addEventListener("click",event=>{
   const add=event.target.closest("[data-add]");
   if(add){addToCart(add.dataset.add);return;}
   const detail=event.target.closest("[data-detail]");
-  if(detail){openProduct(detail.dataset.detail);return;}
+  if(detail){window.location.href="/product.html?id="+encodeURIComponent(detail.dataset.detail);return;}
   const qty=event.target.closest("[data-qty]");
   if(qty){changeQuantity(qty.dataset.qty,Number(qty.dataset.change));return;}
   const remove=event.target.closest("[data-remove]");
@@ -336,3 +338,4 @@ $("mainNav").addEventListener("click",event=>{if(event.target.closest("a"))$("ma
 $("year").textContent=new Date().getFullYear();
 updateCart();
 loadProducts();
+if(new URLSearchParams(window.location.search).get("openCart")==="1") openCart();
