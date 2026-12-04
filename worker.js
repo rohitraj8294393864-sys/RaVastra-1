@@ -614,7 +614,7 @@ async function adminRoutes(request,env,url) {
       if(!r.meta?.changes) return adminJson({success:false,message:"Collection request status was not changed."},404);
       let emailNotificationSent=false;
       let emailNotificationError="";
-      if(existing.status!==status){
+      if(existing.status!==status || existing.pickup_date!==nextPickupDate){
         if(!existing.email){
           emailNotificationError="Customer email was not provided for this older request.";
         } else {
