@@ -489,7 +489,7 @@ async function adminRoutes(request,env,url) {
       const r=await db.prepare("SELECT id,request_number,customer_name,phone,material,quantity,address,status,created_at FROM collection_requests ORDER BY created_at DESC LIMIT 200").all();
       return adminJson({success:true,requests:r.results||[]});
     }
-    const collectionMatch=path.match(/^\\/api\\/admin\\/collections\\/(\\d+)$/);
+    const collectionMatch=path.match(/^\/api\/admin\/collections\/(\d+)$/);
     if(collectionMatch && method==="PATCH"){
       const status=String((await request.json()).status||"");
       if(!["Pending","Accepted","Collected","Completed","Rejected"].includes(status)) return adminJson({success:false,message:"Invalid collection request status."},400);
