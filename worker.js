@@ -980,6 +980,25 @@ export default {
         return json({success:true,email:session.email,balance:await getLoyaltyBalance(env.DB,session.email)});
       }
 
+      if (request.method === "GET" && path === "/api/customer/account") {
+        await ensureOrderUpdateColumns(env.DB);
+        await ensureLoyaltyTables(env.DB);
+        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const session=await getLoyaltySession(env.DB,token);
+        if(!session) return json({success:false,message:"Your login has expired. Please verify your email again."},401);
+        const email=session.email;
+        const referralCode=await getOrCreateReferralCode(env.DB,email);
+        const balance=await getLoyaltyBalance(env.DB,email);
+        const referralSummary=await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN o.status='Delivered' THEN 100 ELSE 0 END),0) AS pointsEarned FROM referral_attributions ra LEFT JOIN orders o ON o.order_number=ra.order_number WHERE ra.referrer_email=?").bind(email).first();
+        const rows=await env.DB.prepare("SELECT id,order_number,status,total,created_at,expected_delivery_date,loyalty_points_earned,loyalty_points_redeemed,referral_discount FROM orders WHERE LOWER(email)=? ORDER BY created_at DESC LIMIT 30").bind(email).all();
+        const orders=[];
+        for(const order of (rows.results||[])){
+          const items=await env.DB.prepare("SELECT product_name,quantity,unit_price FROM order_items WHERE order_id=? ORDER BY id").bind(order.id).all();
+          orders.push({...order,items:items.results||[]});
+        }
+        return json({success:true,email,balance,referralCode,referrals:{total:Number(referralSummary?.total||0),pointsEarned:Number(referralSummary?.pointsEarned||0)},orders});
+      }
+
       if (request.method === "GET" && path === "/api/orders/track") {
         const orderNumber=String(url.searchParams.get("orderNumber")||"").trim();
         const phone=String(url.searchParams.get("phone")||"").replace(/\s/g,"");
