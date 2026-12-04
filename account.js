@@ -30,7 +30,19 @@ function renderOrders(orders){
 async function loadAccount(){
  const response=await fetch(API+"/customer/account",{headers:{Authorization:"Bearer "+accountToken}});const data=await response.json();if(!response.ok)throw new Error(data.message||"Could not load account.");
  $("loginPanel").classList.add("account-hidden");$("accountPanel").classList.remove("account-hidden");$("logoutButton").classList.remove("account-hidden");
- $("accountWelcome").textContent="Logged in as "+data.email;$("accountPoints").textContent=Number(data.balance||0).toLocaleString("en-IN");$("accountReferralCount").textContent=Number(data.referrals&&data.referrals.total||0).toLocaleString("en-IN");$("accountReferralPoints").textContent=Number(data.referrals&&data.referrals.pointsEarned||0).toLocaleString("en-IN");$("accountReferralCode").textContent=data.referralCode||"—";renderOrders(data.orders||[]);
+ $("accountWelcome").textContent="Logged in as "+data.email;$("accountPoints").textContent=Number(data.balance||0).toLocaleString("en-IN");$("accountReferralCount").textContent=Number(data.referrals&&data.referrals.total||0).toLocaleString("en-IN");$("accountReferralPoints").textContent=Number(data.referrals&&data.referrals.pointsEarned||0).toLocaleString("en-IN");$("accountReferralCode").textContent=data.referralCode||"—";const profile=data.profile||{};$("profileFullName").value=profile.fullName||"";$("profilePhone").value=profile.phone||"";$("profileAddress").value=profile.address||"";$("profileCity").value=profile.city||"";$("profileState").value=profile.state||"";$("profilePincode").value=profile.pincode||"";$("profileMessage").textContent="";renderOrders(data.orders||[]);
+}
+async function saveCustomerProfile(event){
+ event.preventDefault();
+ const button=$("saveCustomerProfile"),message=$("profileMessage");
+ const profile={fullName:$("profileFullName").value.trim(),phone:$("profilePhone").value.replace(/\\D/g,""),address:$("profileAddress").value.trim(),city:$("profileCity").value.trim(),state:$("profileState").value.trim(),pincode:$("profilePincode").value.replace(/\\D/g,"")};
+ button.disabled=true;button.textContent="Saving...";
+ try{
+  const response=await fetch(API+"/customer/profile",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+accountToken},body:JSON.stringify(profile)});
+  const data=await response.json();if(!response.ok)throw new Error(data.message||"Profile could not be saved.");
+  message.textContent="Profile saved successfully.";message.style.color="#267344";
+ }catch(error){message.textContent=error.message;message.style.color="#a32636";}
+ finally{button.disabled=false;button.textContent="Save Profile";}
 }
 function downloadInvoice(index){
  const order=accountOrdersData[index];if(!order)return;
@@ -42,7 +54,7 @@ function downloadInvoice(index){
  printWindow.document.open();printWindow.document.write(html);printWindow.document.close();
 }
 function logout(){accountToken="";sessionStorage.removeItem(tokenKey);$("accountPanel").classList.add("account-hidden");$("logoutButton").classList.add("account-hidden");$("loginPanel").classList.remove("account-hidden");$("accountLoginMessage").textContent="You have been logged out.";}
-$("accountOrders").addEventListener("click",event=>{const button=event.target.closest("[data-invoice-index]");if(button)downloadInvoice(Number(button.dataset.invoiceIndex));});
+$("customerProfileForm").addEventListener("submit",saveCustomerProfile);\n$("accountOrders").addEventListener("click",event=>{const button=event.target.closest("[data-invoice-index]");if(button)downloadInvoice(Number(button.dataset.invoiceIndex));});
 $("sendAccountOtp").addEventListener("click",sendOtp);$("accountLoginForm").addEventListener("submit",login);$("logoutButton").addEventListener("click",logout);
 $("copyReferralCode").addEventListener("click",async()=>{const code=$("accountReferralCode").textContent;try{await navigator.clipboard.writeText(code);$("copyReferralCode").textContent="Copied!";}catch{$("copyReferralCode").textContent="Copy unavailable";}});
 if(accountToken){loadAccount().catch(error=>{sessionStorage.removeItem(tokenKey);accountToken="";$("accountLoginMessage").textContent=error.message;});}
