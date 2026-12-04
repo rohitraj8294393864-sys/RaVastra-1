@@ -726,7 +726,7 @@ async function adminRoutes(request,env,url) {
     if(method==="GET" && path==="/api/admin/analytics"){
       await ensureOrderUpdateColumns(db);
       await ensureCollectionTable(db);
-      const [summary,topProducts,recentOrders,collections]=await Promise.all([
+      const [summary,topProducts,recentOrders,collections,lowStock]=await Promise.all([
         db.prepare(`SELECT COUNT(*) AS totalOrders,
           SUM(CASE WHEN status='Delivered' THEN 1 ELSE 0 END) AS deliveredOrders,
           SUM(CASE WHEN status IN ('New','Confirmed') THEN 1 ELSE 0 END) AS pendingOrders,
@@ -743,9 +743,10 @@ async function adminRoutes(request,env,url) {
           WHERE o.status<>'Cancelled'
           GROUP BY product_id,product_name ORDER BY units_sold DESC LIMIT 5`).all(),
         db.prepare("SELECT order_number,customer_name,total,status,created_at FROM orders ORDER BY created_at DESC LIMIT 8").all(),
-        db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status IN ('Pending','New') THEN 1 ELSE 0 END) AS pending FROM collection_requests").first()
+        db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status IN ('Pending','New') THEN 1 ELSE 0 END) AS pending FROM collection_requests").first(),
+        db.prepare("SELECT id,name,stock,category FROM products WHERE active=1 AND stock<=5 ORDER BY stock ASC,name ASC LIMIT 100").all()
       ]);
-      return adminJson({success:true,summary:summary||{},topProducts:topProducts.results||[],recentOrders:recentOrders.results||[],collections:collections||{}});
+      return adminJson({success:true,summary:summary||{},topProducts:topProducts.results||[],recentOrders:recentOrders.results||[],collections:collections||{},lowStockProducts:lowStock.results||[],lowStockThreshold:5});
     }
     if(method==="GET" && path==="/api/admin/orders"){
       await ensureOrderUpdateColumns(db);
