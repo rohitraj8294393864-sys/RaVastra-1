@@ -532,3 +532,5 @@ body.no-scroll { overflow: hidden; }
 .loyalty-checkout .form-message{margin:8px 0 0}
 .checkout-line[hidden],.loyalty-redeem-row[hidden]{display:none}
 @media(max-width:520px){.loyalty-otp-row{align-items:stretch}.loyalty-otp-row input{flex:1;min-width:110px}.loyalty-otp-row button{font-size:11px;padding:8px}.loyalty-redeem-row input{max-width:130px}}
+
+#headerLogout[hidden]{display:none!important}
