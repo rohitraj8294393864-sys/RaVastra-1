@@ -818,7 +818,7 @@ export default {
           await env.DB.prepare("UPDATE loyalty_otps SET attempts=attempts+1 WHERE email=?").bind(email).run();
           return json({success:false,message:"Incorrect OTP. Please check and try again."},400);
         }
-        await env.DB.prepare("DELETE FROM loyalty_otps WHERE email=?").bind(email).run();
+        await env.DB.prepare("UPDATE loyalty_otps SET otp_hash='USED',attempts=5 WHERE email=?").bind(email).run();
         const token=hex(crypto.getRandomValues(new Uint8Array(32)));
         const expires=new Date(Date.now()+12*60*60*1000).toISOString().replace("T"," ").slice(0,19);
         await env.DB.prepare("INSERT INTO loyalty_sessions(token_hash,email,expires_at) VALUES(?,?,?)").bind(await sha256(token),email,expires).run();
