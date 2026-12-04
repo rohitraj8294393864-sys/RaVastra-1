@@ -702,14 +702,18 @@ async function adminRoutes(request,env,url) {
       const r=await db.prepare("UPDATE orders SET status=?,expected_delivery_date=? WHERE id=?").bind(status,nextDate,id).run();
       let emailNotificationSent=false,emailNotificationError="";
       let loyaltyPointsEarned=Number(existing.loyalty_points_earned||0);
-      if(status==="Delivered" && existing.status!=="Delivered" && existing.email && loyaltyPointsEarned===0){
-        loyaltyPointsEarned=Math.floor(Number(existing.total||0)/100);
-        if(loyaltyPointsEarned>0){
-          await db.prepare("INSERT OR IGNORE INTO loyalty_ledger(email,points,type,reference) VALUES(?,?,'earn',?)").bind(String(existing.email).trim().toLowerCase(),loyaltyPointsEarned,"earn:"+id).run();
-          await db.prepare("UPDATE orders SET loyalty_points_earned=? WHERE id=?").bind(loyaltyPointsEarned,id).run();
-          const balance=await getLoyaltyBalance(db,String(existing.email).trim().toLowerCase());
-          const pointsMail=await sendCustomerEmail(env,existing.email,"RaVastra Rewards: "+loyaltyPointsEarned+" points earned",["Namaste "+existing.customer_name+",","","Your order "+existing.order_number+" has been delivered. Thank you!","You earned "+loyaltyPointsEarned+" loyalty points.","Your current points balance is "+balance+".","1 point = ₹1 and you can redeem points on your next order after email OTP verification.","","RaVastra Team"].join("\n"));
-          if(!pointsMail.sent) console.error("LOYALTY_POINTS_EMAIL_FAILED",pointsMail.error);
+      if(status==="Delivered" && existing.email && loyaltyPointsEarned===0){
+        const earned=Math.floor(Number(existing.total||0)/100);
+        if(earned>0){
+          const earnResult=await db.prepare("INSERT OR IGNORE INTO loyalty_ledger(email,points,type,reference) VALUES(?,?,'earn',?)").bind(String(existing.email).trim().toLowerCase(),earned,"earn:"+id).run();
+          const ledgerEarn=await db.prepare("SELECT points FROM loyalty_ledger WHERE reference=?").bind("earn:"+id).first();
+          loyaltyPointsEarned=Number(ledgerEarn?.points||0);
+          if(loyaltyPointsEarned>0) await db.prepare("UPDATE orders SET loyalty_points_earned=? WHERE id=?").bind(loyaltyPointsEarned,id).run();
+          if(Number(earnResult.meta?.changes||0)>0){
+            const balance=await getLoyaltyBalance(db,String(existing.email).trim().toLowerCase());
+            const pointsMail=await sendCustomerEmail(env,existing.email,"RaVastra Rewards: "+loyaltyPointsEarned+" points earned",["Namaste "+existing.customer_name+",","","Your order "+existing.order_number+" has been delivered. Thank you!","You earned "+loyaltyPointsEarned+" loyalty points.","Your current points balance is "+balance+".","1 point = ₹1 and you can redeem points on your next order after email OTP verification.","","RaVastra Team"].join("\n"));
+            if(!pointsMail.sent) console.error("LOYALTY_POINTS_EMAIL_FAILED",pointsMail.error);
+          }
         }
       }
       if(existing.email && (existing.status!==status || existing.expected_delivery_date!==nextDate)){
