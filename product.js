@@ -45,6 +45,11 @@ async function loadProduct() {
     const products = Array.isArray(data.products) ? data.products : data;
     product = products.find(item => String(item.id) === String(productId));
     if (!product) throw new Error("This product is unavailable or has been removed.");
+    try{
+      const recent=JSON.parse(localStorage.getItem("ravastra-recently-viewed")||"[]").map(String).filter(id=>id!==String(product.id));
+      recent.unshift(String(product.id));
+      localStorage.setItem("ravastra-recently-viewed",JSON.stringify(recent.slice(0,8)));
+    }catch(error){}
     document.title = product.name + " | RaVastra";
     $("breadcrumbName").textContent = product.name;
     galleryImages = [...new Set((String(product.image || "").match(/https?:\/\/[^\s,]+/gi) || []).map(url => url.trim()).filter(Boolean))];
