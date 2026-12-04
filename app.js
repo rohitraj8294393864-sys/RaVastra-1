@@ -1,6 +1,8 @@
 
 const API = "/api";
 const money = value => "₹" + Number(value || 0).toLocaleString("en-IN");
+function effectivePrice(p){const regular=Number(p.price)||0,sale=Number(p.sale_price);return Number.isFinite(sale)&&sale>0&&sale<regular?sale:regular;}
+function priceMarkup(p){const regular=Number(p.price)||0,sale=Number(p.sale_price);if(Number.isFinite(sale)&&sale>0&&sale<regular){const off=Math.round((regular-sale)/regular*100);return '<span class="sale-price">'+money(sale)+'</span> <del class="regular-price">'+money(regular)+'</del> <span class="discount-badge">'+off+'% OFF</span>';}return money(regular);}
 const $ = id => document.getElementById(id);
 
 let products = [];
@@ -99,8 +101,8 @@ function renderProducts(){
     const stockMatch=!inStockOnly||Number(p.stock)>0;
     return categoryMatch&&wishlistMatch&&searchMatch&&priceMatch&&stockMatch;
   });
-  if(sortBy==="price-low")filtered.sort((a,b)=>Number(a.price)-Number(b.price));
-  else if(sortBy==="price-high")filtered.sort((a,b)=>Number(b.price)-Number(a.price));
+  if(sortBy==="price-low")filtered.sort((a,b)=>effectivePrice(a)-effectivePrice(b));
+  else if(sortBy==="price-high")filtered.sort((a,b)=>effectivePrice(b)-effectivePrice(a));
   else if(sortBy==="name")filtered.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   else if(sortBy==="newest")filtered.sort((a,b)=>new Date(b.created_at||b.createdAt||0)-new Date(a.created_at||a.createdAt||0));
   else if(sortBy==="popular")filtered.sort((a,b)=>Number(b.rating_average||0)-Number(a.rating_average||0)||Number(b.rating_count||0)-Number(a.rating_count||0));
