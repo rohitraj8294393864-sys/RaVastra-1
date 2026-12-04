@@ -489,6 +489,14 @@ async function adminRoutes(request,env,url) {
       const r=await db.prepare("SELECT id,request_number,customer_name,phone,material,quantity,address,status,created_at FROM collection_requests ORDER BY created_at DESC LIMIT 200").all();
       return adminJson({success:true,requests:r.results||[]});
     }
+    const collectionMatch=path.match(/^\\/api\\/admin\\/collections\\/(\\d+)$/);
+    if(collectionMatch && method==="PATCH"){
+      const status=String((await request.json()).status||"");
+      if(!["Pending","Accepted","Collected","Completed","Rejected"].includes(status)) return adminJson({success:false,message:"Invalid collection request status."},400);
+      const r=await db.prepare("UPDATE collection_requests SET status=? WHERE id=?").bind(status,Number(collectionMatch[1])).run();
+      if(!r.meta?.changes) return adminJson({success:false,message:"Collection request not found."},404);
+      return adminJson({success:true,message:"Collection request status updated.",changes:r.meta.changes});
+    }
     if(method==="GET" && path==="/api/admin/orders"){
       const r=await db.prepare("SELECT o.*, (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS item_count FROM orders o ORDER BY o.created_at DESC LIMIT 200").all();
       return adminJson({success:true,orders:r.results||[]});
