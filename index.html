@@ -64,7 +64,12 @@
           <button class="category-chip" data-category="Stationery">Stationery</button>
           <button class="category-chip" data-category="Statues & Idols">Statues & Idols</button>
         </div>
-
+        <div class="catalogue-controls" aria-label="Product filters">
+          <label>Price <select id="priceFilter"><option value="all">Any price</option><option value="0-299">Under ₹300</option><option value="300-599">₹300 – ₹599</option><option value="600-999">₹600 – ₹999</option><option value="1000+">₹1,000 and above</option></select></label>
+          <label>Sort by <select id="sortProducts"><option value="featured">Featured</option><option value="price-low">Price: Low to High</option><option value="price-high">Price: High to Low</option><option value="name">Name: A to Z</option><option value="newest">Newest</option><option value="popular">Top rated</option></select></label>
+          <label class="stock-filter"><input id="inStockOnly" type="checkbox"> In stock only</label>
+        </div>
+        <p class="catalogue-results" id="catalogueResults" aria-live="polite"></p>
       </div>
       <div class="product-grid" id="productGrid">
         <p class="loading-message">Discovering the collection...</p>
