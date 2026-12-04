@@ -68,6 +68,7 @@ async function ensureCollectionTable(db) {
       request_number TEXT NOT NULL UNIQUE,
       customer_name TEXT NOT NULL,
       phone TEXT NOT NULL,
+      email TEXT NOT NULL DEFAULT '',
       material TEXT NOT NULL,
       quantity TEXT DEFAULT '',
       address TEXT NOT NULL,
@@ -75,6 +76,11 @@ async function ensureCollectionTable(db) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `).run();
+  try {
+    await db.prepare("ALTER TABLE collection_requests ADD COLUMN email TEXT NOT NULL DEFAULT ''").run();
+  } catch (error) {
+    if (!String(error?.message || error).toLowerCase().includes("duplicate column")) throw error;
+  }
 }
 
 async function createCollection(env, formData) {
@@ -82,13 +88,15 @@ async function createCollection(env, formData) {
   await ensureCollectionTable(db);
   const name = String(formData.get("name") || "").trim();
   const phone = String(formData.get("phone") || "").replace(/\s/g, "");
+  const email = String(formData.get("email") || "").trim().toLowerCase();
   const material = String(formData.get("material") || "").trim();
   const description = String(formData.get("description") || "").trim();
   const quantity = String(formData.get("quantity") || "").trim();
   const address = String(formData.get("address") || "").trim();
   const photo = formData.get("photo");
-  if (!name || !phone || !material || !address) return json({success:false,message:"Name, phone, material and address are required."},400);
+  if (!name || !phone || !email || !material || !address) return json({success:false,message:"Name, phone, email, material and address are required."},400);
   if (!/^[6-9]\d{9}$/.test(phone)) return json({success:false,message:"Please enter a valid 10-digit Indian phone number."},400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({success:false,message:"Please enter a valid email address."},400);
 
   let attachment = null;
   if (photo && typeof photo === "object" && photo.size > 0) {
@@ -102,8 +110,8 @@ async function createCollection(env, formData) {
 
   const requestNumber = "RC" + Date.now();
   const storedMaterial = description ? material + " — " + description : material;
-  await db.prepare("INSERT INTO collection_requests (request_number,customer_name,phone,material,quantity,address) VALUES (?,?,?,?,?,?)")
-    .bind(requestNumber,name,phone,storedMaterial,quantity,address).run();
+  await db.prepare("INSERT INTO collection_requests (request_number,customer_name,phone,email,material,quantity,address) VALUES (?,?,?,?,?,?,?)")
+    .bind(requestNumber,name,phone,email,storedMaterial,quantity,address).run();
 
   let notificationSent = false;
   let notificationError = "";
@@ -494,28 +502,43 @@ async function adminRoutes(request,env,url) {
       const status=String((await request.json()).status||"");
       if(!["Pending","Accepted","Collected","Completed","Rejected"].includes(status)) return adminJson({success:false,message:"Invalid collection request status."},400);
       const requestId=Number(collectionMatch[1]);
-      const existing=await db.prepare("SELECT request_number,customer_name,phone,material,address,status FROM collection_requests WHERE id=?").bind(requestId).first();
+      const existing=await db.prepare("SELECT request_number,customer_name,phone,email,material,address,status FROM collection_requests WHERE id=?").bind(requestId).first();
       if(!existing) return adminJson({success:false,message:"Collection request not found."},404);
       const r=await db.prepare("UPDATE collection_requests SET status=? WHERE id=?").bind(status,requestId).run();
       if(!r.meta?.changes) return adminJson({success:false,message:"Collection request status was not changed."},404);
       let emailNotificationSent=false;
-      if(env.RESEND_API_KEY && env.ORDER_NOTIFY_EMAIL && existing.status!==status){
-        try{
-          const emailResponse=await fetch("https://api.resend.com/emails",{
-            method:"POST",
-            headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
-            body:JSON.stringify({
-              from:"RaVastra <onboarding@resend.dev>",
-              to:[env.ORDER_NOTIFY_EMAIL],
-              subject:"RaVastra collection status updated: "+existing.request_number,
-              text:["A Give Waste collection request status was updated.","","Request: "+existing.request_number,"Customer: "+existing.customer_name,"Phone: "+existing.phone,"Item: "+existing.material,"Pickup address: "+existing.address,"Previous status: "+(existing.status||"New"),"New status: "+status].join("\n")
-            })
-          });
-          emailNotificationSent=emailResponse.ok;
-          if(!emailResponse.ok) console.error("COLLECTION_STATUS_EMAIL_FAILED",emailResponse.status,await emailResponse.text());
-        }catch(error){console.error("COLLECTION_STATUS_EMAIL_FAILED",error?.message||String(error));}
+      let emailNotificationError="";
+      if(existing.status!==status){
+        if(!existing.email){
+          emailNotificationError="Customer email was not provided for this older request.";
+        } else if(!env.RESEND_API_KEY){
+          emailNotificationError="RESEND_API_KEY is not configured.";
+        } else {
+          try{
+            const emailResponse=await fetch("https://api.resend.com/emails",{
+              method:"POST",
+              headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
+              body:JSON.stringify({
+                from:env.RESEND_FROM_EMAIL || "RaVastra <onboarding@resend.dev>",
+                to:[existing.email],
+                ...(env.ORDER_NOTIFY_EMAIL && env.ORDER_NOTIFY_EMAIL.toLowerCase()!==existing.email.toLowerCase()?{cc:[env.ORDER_NOTIFY_EMAIL]}:{}),
+                subject:"Your RaVastra collection request is now "+status,
+                text:["Namaste "+existing.customer_name+",","","Your RaVastra Give Waste collection request status has been updated.","","Request number: "+existing.request_number,"Previous status: "+(existing.status||"New"),"New status: "+status,"Item: "+existing.material,"Pickup address: "+existing.address,"","For any questions, please contact RaVastra.","Thank you,","RaVastra Team"].join("\n")
+              })
+            });
+            emailNotificationSent=emailResponse.ok;
+            if(!emailResponse.ok){
+              const providerError=await emailResponse.text();
+              emailNotificationError="Email provider returned HTTP "+emailResponse.status;
+              console.error("COLLECTION_STATUS_EMAIL_FAILED",emailResponse.status,providerError);
+            }
+          }catch(error){
+            emailNotificationError=error?.message||String(error);
+            console.error("COLLECTION_STATUS_EMAIL_FAILED",emailNotificationError);
+          }
+        }
       }
-      return adminJson({success:true,message:"Collection request status updated.",changes:r.meta.changes,emailNotificationSent});
+      return adminJson({success:true,message:"Collection request status updated.",changes:r.meta.changes,emailNotificationSent,emailNotificationError});
     }
     if(method==="GET" && path==="/api/admin/orders"){
       const r=await db.prepare("SELECT o.*, (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS item_count FROM orders o ORDER BY o.created_at DESC LIMIT 200").all();
