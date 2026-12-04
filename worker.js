@@ -439,6 +439,7 @@ async function createOrder(env, body) {
         WHERE ${stockConditions}
       )
       AND (? = 0 OR EXISTS (SELECT 1 FROM loyalty_ledger WHERE reference=? AND email=? AND points=?))
+      AND (? = '' OR EXISTS (SELECT 1 FROM coupon_redemptions WHERE order_number=?))
   `).bind(
     orderNumber, name, phone, email,
     address, city, state, pincode,
@@ -446,7 +447,7 @@ async function createOrder(env, body) {
     ...productIds,
     productIds.length,
     ...productIds.flatMap(id => [id, quantities.get(id)]),
-    pointsToRedeem,"redeem:"+orderNumber,loyaltyEmail,-pointsToRedeem
+    pointsToRedeem,"redeem:"+orderNumber,loyaltyEmail,-pointsToRedeem,couponCode,orderNumber
   );
 
   // All statements are submitted as one D1 batch.
@@ -458,15 +459,7 @@ async function createOrder(env, body) {
     statements.push(db.prepare("UPDATE coupons SET used_count=used_count+1 WHERE code=? AND EXISTS (SELECT 1 FROM coupon_redemptions WHERE order_number=?)").bind(couponCode,orderNumber));
   }
   if(pointsToRedeem>0) statements.push(db.prepare("INSERT INTO loyalty_ledger(email,points,type,reference) SELECT ?,?,'redeem',? WHERE (SELECT COALESCE(SUM(points),0) FROM loyalty_ledger WHERE email=?) >= ?").bind(loyaltyEmail,-pointsToRedeem,"redeem:"+orderNumber,loyaltyEmail,pointsToRedeem));
-  if(couponCode) {
-    const originalInsert=insertOrder;
-    // The order is inserted only when its coupon usage slot was reserved in this same D1 batch.
-    statements.push(db.prepare(originalInsert.sql.replace("AND (? = 0 OR EXISTS (SELECT 1 FROM loyalty_ledger WHERE reference=? AND email=? AND points=?))","AND (? = 0 OR EXISTS (SELECT 1 FROM loyalty_ledger WHERE reference=? AND email=? AND points=?)) AND EXISTS (SELECT 1 FROM coupon_redemptions WHERE order_number=?)")).bind(
-      orderNumber, name, phone, email, address, city, state, pincode, subtotal, total, couponCode, discountAmount, pointsToRedeem,
-      ...productIds, productIds.length, ...productIds.flatMap(id => [id, quantities.get(id)]),
-      pointsToRedeem,"redeem:"+orderNumber,loyaltyEmail,-pointsToRedeem,orderNumber
-    ));
-  } else statements.push(insertOrder);
+  statements.push(insertOrder);
 
   for (const item of orderItems) {
     statements.push(
