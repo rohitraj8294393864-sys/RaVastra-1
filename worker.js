@@ -985,21 +985,21 @@ export default {
 
       if (request.method === "PUT" && path === "/api/customer/profile") {
         await ensureCustomerProfileTable(env.DB);
-        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const session=await getLoyaltySession(env.DB,token);
         if(!session) return json({success:false,message:"Your login has expired. Please verify your email again."},401);
         const body=await request.json();
-        const fullName=String(body.fullName||"").trim().replace(/\\s+/g," ");
-        const phone=String(body.phone||"").replace(/\\D/g,"");
+        const fullName=String(body.fullName||"").trim().replace(/\s+/g," ");
+        const phone=String(body.phone||"").replace(/\D/g,"");
         const address=String(body.address||"").trim();
         const city=String(body.city||"").trim();
         const state=String(body.state||"").trim();
-        const pincode=String(body.pincode||"").replace(/\\D/g,"");
+        const pincode=String(body.pincode||"").replace(/\D/g,"");
         if(fullName.length<2||fullName.length>100) return json({success:false,message:"Enter your name (2–100 characters)."},400);
-        if(!/^[6-9]\\d{9}$/.test(phone)) return json({success:false,message:"Enter a valid 10-digit Indian mobile number."},400);
+        if(!/^[6-9]\d{9}$/.test(phone)) return json({success:false,message:"Enter a valid 10-digit Indian mobile number."},400);
         if(address.length<5||address.length>300) return json({success:false,message:"Enter your delivery address (5–300 characters)."},400);
         if(city.length<2||city.length>80||state.length<2||state.length>80) return json({success:false,message:"Enter a valid city and state."},400);
-        if(!/^\\d{6}$/.test(pincode)) return json({success:false,message:"Enter a valid 6-digit PIN code."},400);
+        if(!/^\d{6}$/.test(pincode)) return json({success:false,message:"Enter a valid 6-digit PIN code."},400);
         await env.DB.prepare("INSERT INTO customer_profiles(email,full_name,phone,address,city,state,pincode,updated_at) VALUES(?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET full_name=excluded.full_name,phone=excluded.phone,address=excluded.address,city=excluded.city,state=excluded.state,pincode=excluded.pincode,updated_at=CURRENT_TIMESTAMP").bind(session.email,fullName,phone,address,city,state,pincode).run();
         return json({success:true,message:"Profile saved successfully.",profile:{fullName,phone,address,city,state,pincode}});
       }
