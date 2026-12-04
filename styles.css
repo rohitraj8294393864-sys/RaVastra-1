@@ -464,3 +464,25 @@ body.no-scroll { overflow: hidden; }
 .clear-cart-button{display:inline-block;margin-top:7px;padding:5px 10px;border:1px solid #e3d4cf;border-radius:15px;background:#fff;color:#781b2b;font:11px var(--sans);cursor:pointer}
 .clear-cart-button[hidden]{display:none}
 .cart-line-total{display:block;margin:3px 0 6px;color:#781b2b;font-size:12px}
+
+
+/* Customer order tracking */
+.order-track-section{background:#fffaf6}
+.track-order-form{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;max-width:900px;margin:24px auto}
+.track-order-form label{display:grid;gap:6px;font-size:12px;color:#65504c}
+.track-order-form input{min-height:44px;border:1px solid #dfd1cc;border-radius:7px;padding:0 12px;font:13px var(--sans)}
+.track-order-result{max-width:900px;margin:12px auto}
+.track-order-card{border:1px solid #eee0da;border-radius:12px;background:white;padding:20px}
+.track-order-card h3{margin:4px 0;color:#781b2b;font:24px var(--serif)}
+.track-order-card>p{font-size:12px;color:#75645e}
+.track-progress{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:22px 0;position:relative}
+.track-step{display:grid;justify-items:center;gap:7px;color:#9b8c86;position:relative;text-align:center}
+.track-step span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1px solid #d9cbc5;background:white;font-size:12px}
+.track-step.completed span{background:#781b2b;border-color:#781b2b;color:white}
+.track-step.completed small{color:#781b2b;font-weight:700}
+.track-step small{font-size:10px}
+.track-order-lines{border-top:1px solid #eee0da;padding-top:10px}
+.track-order-lines p,.track-order-total{display:flex;justify-content:space-between;gap:12px;font-size:12px}
+.track-order-total{border-top:1px solid #eee0da;padding-top:12px;color:#781b2b}
+.track-order-card .track-progress.is-cancelled .track-step span{border-color:#c55;color:#b22}
+@media(max-width:680px){.track-order-form{grid-template-columns:1fr}.track-order-form .primary-button{width:100%}.track-order-card{padding:14px}.track-order-card h3{font-size:20px}.track-step small{font-size:9px}}
