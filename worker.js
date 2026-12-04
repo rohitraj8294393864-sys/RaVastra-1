@@ -105,6 +105,8 @@ async function createCollection(env, formData) {
   await db.prepare("INSERT INTO collection_requests (request_number,customer_name,phone,material,quantity,address) VALUES (?,?,?,?,?,?)")
     .bind(requestNumber,name,phone,storedMaterial,quantity,address).run();
 
+  let notificationSent = false;
+  let notificationError = "";
   if (env.RESEND_API_KEY && env.ORDER_NOTIFY_EMAIL) {
     const message = [
       "A new RaVastra waste / reusable-item collection request has been received.","",
@@ -120,11 +122,23 @@ async function createCollection(env, formData) {
       const response = await fetch("https://api.resend.com/emails",{
         method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
         body:JSON.stringify(emailBody)});
-      if (!response.ok) console.error("COLLECTION_EMAIL_FAILED",response.status,await response.text());
-    } catch(error) { console.error("COLLECTION_EMAIL_FAILED",error?.message || String(error)); }
-  } else console.error("COLLECTION_EMAIL_NOT_CONFIGURED");
+      const responseText = await response.text();
+      if (response.ok) notificationSent = true;
+      else {
+        notificationError = "Email provider returned HTTP " + response.status;
+        console.error("COLLECTION_EMAIL_FAILED",response.status,responseText);
+      }
+    } catch(error) {
+      notificationError = error?.message || String(error);
+      console.error("COLLECTION_EMAIL_FAILED",notificationError);
+    }
+  } else {
+    notificationError = "RESEND_API_KEY or ORDER_NOTIFY_EMAIL is missing";
+    console.error("COLLECTION_EMAIL_NOT_CONFIGURED");
+  }
 
-  return json({success:true,requestNumber,message:"Your collection request has been received."},201);
+  return json({success:true,requestNumber,notificationSent,notificationError,
+    message:notificationSent ? "Request received and email notification sent." : "Request received, but email notification could not be sent."},201);
 }
 async function sendOrderNotification(env, details) {
   if (!env.RESEND_API_KEY || !env.ORDER_NOTIFY_EMAIL) return;
