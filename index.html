@@ -107,6 +107,16 @@
         <p id="collectionMessage" class="form-message" aria-live="polite"></p>
       </form>
     </section>
+
+    <section class="order-track-section section-wrap" id="trackOrder">
+      <div class="section-heading"><div><p class="eyebrow">YOUR RAVASTRA PURCHASE</p><h2>Track your order</h2></div><p>Enter your order number and the mobile number used at checkout.</p></div>
+      <form id="trackOrderForm" class="track-order-form">
+        <label>Order number<input name="orderNumber" required placeholder="e.g. RV123456789"></label>
+        <label>Mobile number<input name="phone" required type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile number"></label>
+        <button class="primary-button" type="submit">Track order ↗</button>
+      </form>
+      <div id="trackOrderResult" class="track-order-result" aria-live="polite"></div>
+    </section>
   </main>
 
   <footer class="site-footer">
