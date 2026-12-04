@@ -21,10 +21,9 @@ async function ensureReviewsTable(db) {
   `).run();
 }
 async function ensureProductSaleColumn(db) {
-  try {
-    await db.prepare("ALTER TABLE products ADD COLUMN sale_price INTEGER").run();
-  } catch (error) {
-    if (!String(error?.message || error).toLowerCase().includes("duplicate column")) throw error;
+  for (const [column,definition] of [["sale_price","INTEGER"],["low_stock_notified_at","TEXT"]]) {
+    try { await db.prepare("ALTER TABLE products ADD COLUMN "+column+" "+definition).run(); }
+    catch (error) { if (!String(error?.message || error).toLowerCase().includes("duplicate column")) throw error; }
   }
 }
 
@@ -89,6 +88,21 @@ async function sendCustomerEmail(env,to,subject,text) {
     const result=await response.json().catch(()=>({success:false,message:"Gmail script returned an unreadable response."}));
     return response.ok && result.success===true ? {sent:true,error:""} : {sent:false,error:result.message||("Gmail script returned HTTP "+response.status)};
   } catch(error) { return {sent:false,error:error?.message||String(error)}; }
+}
+async function sendLowStockAlerts(env,db,orderNumber,items) {
+  const recipient=String(env.ORDER_NOTIFY_EMAIL||"").trim();
+  if(!recipient || !env.GMAIL_SCRIPT_URL || !env.GMAIL_SCRIPT_SECRET) return;
+  const alerts=[];
+  for(const item of items) {
+    const product=await db.prepare("SELECT id,name,stock,low_stock_notified_at FROM products WHERE id=?").bind(item.id).first();
+    if(product && Number(product.stock)<=5 && !product.low_stock_notified_at) alerts.push(product);
+  }
+  if(!alerts.length) return;
+  const lines=alerts.map(p=>"Product: "+p.name+" | Remaining stock: "+p.stock).join("\n");
+  const result=await sendCustomerEmail(env,recipient,"RaVastra low stock alert — "+alerts.length+" product(s)",["Low stock alert for RaVastra.","",lines,"","Order that caused this alert: "+orderNumber,"Please update stock in the Admin Dashboard."].join("\n"));
+  if(result.sent) {
+    for(const product of alerts) await db.prepare("UPDATE products SET low_stock_notified_at=CURRENT_TIMESTAMP WHERE id=? AND low_stock_notified_at IS NULL").bind(product.id).run();
+  } else console.error("LOW_STOCK_EMAIL_FAILED",result.error);
 }
 async function ensureCollectionTable(db) {
   await db.prepare(`
@@ -502,6 +516,7 @@ async function createOrder(env, body) {
     orderNumber, name, phone, email, address, city, state, pincode,
     items: orderItems, total, subtotal, discountAmount, couponCode
   });
+  await sendLowStockAlerts(env,db,orderNumber,orderItems);
   if(email) {
     const itemSummary=orderItems.map(item=>item.name+" × "+item.quantity).join("\n");
     const confirmationText=["Namaste "+name+",","","Thank you for shopping with RaVastra! Your Cash on Delivery order has been received.","","Order number: "+orderNumber,"Items:",itemSummary,"","Order total: ₹"+total,"Payment: Cash on Delivery","Current status: New","","We will update you when your order is confirmed and share the expected delivery date.","","RaVastra Team"].join("\n");
@@ -647,7 +662,7 @@ async function adminRoutes(request,env,url) {
       const id=Number(productMatch[1]), b=await request.json(), name=String(b.name||"").trim(), category=String(b.category||"").trim(), price=Number(b.price), stock=Number(b.stock), salePrice=b.sale_price==null||b.sale_price===""?null:Number(b.sale_price);
       if(!name||!category||!Number.isSafeInteger(price)||price<0||!Number.isInteger(stock)||stock<0) return adminJson({success:false,message:"Invalid product fields."},400);
       if(salePrice!==null&&(!Number.isSafeInteger(salePrice)||salePrice<=0||salePrice>=price)) return adminJson({success:false,message:"Sale price must be greater than 0 and lower than the regular price."},400);
-      const r=await db.prepare("UPDATE products SET name=?,description=?,category=?,materials=?,price=?,sale_price=?,image=?,stock=?,active=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(name,String(b.description||""),category,String(b.materials||""),price,salePrice,String(b.image||""),stock,b.active===false?0:1,id).run();
+      const r=await db.prepare("UPDATE products SET name=?,description=?,category=?,materials=?,price=?,sale_price=?,image=?,stock=?,active=?,low_stock_notified_at=CASE WHEN ?>5 THEN NULL ELSE low_stock_notified_at END,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(name,String(b.description||""),category,String(b.materials||""),price,salePrice,String(b.image||""),stock,b.active===false?0:1,stock,id).run();
       return adminJson({success:true,changes:r.meta?.changes||0});
     }
     if(productMatch && method==="DELETE"){
