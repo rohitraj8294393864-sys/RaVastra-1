@@ -318,7 +318,7 @@ async function trackOrder(event){
   const values=Object.fromEntries(new FormData(form).entries());
   result.textContent="Checking your order..."; button.disabled=true;
   try{
-    const params=new URLSearchParams({orderNumber:String(values.orderNumber||"").trim(),phone:String(values.phone||"").replace(/\\s/g,"")});
+    const params=new URLSearchParams({orderNumber:String(values.orderNumber||"").trim(),phone:String(values.phone||"").replace(/\s/g,"")});
     const response=await fetch(`${API}/orders/track?${params.toString()}`);
     const data=await response.json();
     if(!response.ok)throw new Error(data.message||"Order could not be found. Check your details.");
