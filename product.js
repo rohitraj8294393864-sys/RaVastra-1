@@ -4,7 +4,33 @@ const money = value => "₹" + Number(value || 0).toLocaleString("en-IN");
 const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const productId = new URLSearchParams(window.location.search).get("id");
 let product = null;
+let galleryImages = [];
+let galleryIndex = 0;
+let touchStartX = 0;
 
+function renderGallery() {
+  const stage = $("productGalleryStage");
+  const thumbs = $("productGalleryThumbs");
+  if (!stage || !galleryImages.length) return;
+  const url = galleryImages[galleryIndex];
+  stage.innerHTML = `<img src="${safe(url)}" alt="${safe(product.name)} photo ${galleryIndex+1}" onerror="this.style.display='none';this.parentElement.classList.add('image-unavailable')">`;
+  thumbs.innerHTML = galleryImages.map((image,index)=>`
+    <button type="button" class="gallery-thumb ${index===galleryIndex?'active':''}" data-gallery-index="${index}" aria-label="Show photo ${index+1}">
+      <img src="${safe(image)}" alt="">
+    </button>`).join("");
+  $("galleryCounter").textContent = (galleryIndex+1) + " / " + galleryImages.length;
+  $("galleryPrev").disabled = galleryImages.length < 2;
+  $("galleryNext").disabled = galleryImages.length < 2;
+  $("galleryPrev").hidden = galleryImages.length < 2;
+  $("galleryNext").hidden = galleryImages.length < 2;
+  thumbs.hidden = galleryImages.length < 2;
+  $("galleryCounter").hidden = galleryImages.length < 2;
+}
+function moveGallery(direction) {
+  if (galleryImages.length < 2) return;
+  galleryIndex = (galleryIndex + direction + galleryImages.length) % galleryImages.length;
+  renderGallery();
+}
 async function loadProduct() {
   const container = $("productPageContent");
   if (!productId) {
@@ -21,10 +47,21 @@ async function loadProduct() {
     if (!product) throw new Error("This product is unavailable or has been removed.");
     document.title = product.name + " | RaVastra";
     $("breadcrumbName").textContent = product.name;
-    const imageUrl = String(product.image || "").trim().split(/\s+/)[0];
+    galleryImages = [...new Set(String(product.image || "").split(/[\n,]+/).map(url => url.trim().split(/\s+/)[0]).filter(url => /^https?:\/\//i.test(url)))];
+    if (!galleryImages.length) galleryImages = [""];
+    galleryIndex = 0;
     container.innerHTML = `
       <section class="product-detail-page">
-        <div class="product-detail-image"><img src="${safe(imageUrl)}" alt="${safe(product.name)}" onerror="this.style.display='none';this.parentElement.classList.add('image-unavailable')"></div>
+        <div class="product-gallery">
+          <div class="product-detail-image" id="productGalleryStage">
+            <img src="${safe(galleryImages[0])}" alt="${safe(product.name)}" onerror="this.style.display='none';this.parentElement.classList.add('image-unavailable')">
+          </div>
+          <button type="button" class="gallery-arrow gallery-prev" id="galleryPrev" aria-label="Previous photo" ${galleryImages.length<2?'hidden':''}>‹</button>
+          <button type="button" class="gallery-arrow gallery-next" id="galleryNext" aria-label="Next photo" ${galleryImages.length<2?'hidden':''}>›</button>
+          <span class="gallery-counter" id="galleryCounter" ${galleryImages.length<2?'hidden':''}>1 / ${galleryImages.length}</span>
+          <div class="gallery-thumbs" id="productGalleryThumbs" ${galleryImages.length<2?'hidden':''}></div>
+          <p class="gallery-hint" ${galleryImages.length<2?'hidden':''}>Swipe or tap arrows to see more photos</p>
+        </div>
         <div class="product-detail-copy">
           <p class="eyebrow">${safe(product.category || "RAVASTRA COLLECTION")}</p>
           <h1>${safe(product.name)}</h1>
@@ -40,12 +77,41 @@ async function loadProduct() {
           <a class="text-link" href="/#shop">Continue shopping</a>
         </div>
       </section>`;
+    renderGallery();
     await loadReviews();
   } catch (error) {
     container.innerHTML = '<p class="empty-products">' + safe(error.message) + ' <a href="/#shop">Return to shop</a>.</p>';
     $("reviewsSection").hidden = true;
   }
 }
+
+$("productPageContent").addEventListener("click", event => {
+  if (event.target.closest("#galleryPrev")) { moveGallery(-1); return; }
+  if (event.target.closest("#galleryNext")) { moveGallery(1); return; }
+  const thumb = event.target.closest("[data-gallery-index]");
+  if (thumb) { galleryIndex = Number(thumb.dataset.galleryIndex); renderGallery(); return; }
+  if (event.target.id !== "addProductButton" || !product) return;
+  const message = $("productAddMessage");
+  try {
+    const cart = JSON.parse(localStorage.getItem("ravastra-cart") || "[]");
+    const existing = cart.find(item => String(item.id) === String(product.id));
+    if (existing) {
+      if (existing.quantity >= Number(product.stock)) { message.textContent = "Available stock limit reached."; return; }
+      existing.quantity += 1;
+    } else {
+      cart.push({id:product.id,name:product.name,price:Number(product.price),image:galleryImages[0],quantity:1});
+    }
+    localStorage.setItem("ravastra-cart", JSON.stringify(cart));
+    message.innerHTML = 'Added to your bag. <a href="/?openCart=1">View bag and checkout ↗</a>';
+  } catch (error) { message.textContent = "Could not update your bag. Please try again."; }
+});
+$("productPageContent").addEventListener("touchstart", event => {
+  touchStartX = event.changedTouches[0].screenX;
+}, {passive:true});
+$("productPageContent").addEventListener("touchend", event => {
+  const delta = event.changedTouches[0].screenX - touchStartX;
+  if (Math.abs(delta) > 45) moveGallery(delta < 0 ? 1 : -1);
+}, {passive:true});
 
 async function loadReviews() {
   const summary = $("detailRatingSummary");
@@ -54,85 +120,29 @@ async function loadReviews() {
     const response = await fetch(API + "/reviews?productId=" + encodeURIComponent(product.id));
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || "Could not load reviews.");
-    summary.textContent = data.count
-      ? "★ " + Number(data.average).toFixed(1) + " out of 5 · " + data.count + " rating(s)"
-      : "No ratings yet — be the first to rate this product.";
-    $("ratingJump").textContent = data.count
-      ? "★ " + Number(data.average).toFixed(1) + " · " + data.count + " customer rating(s) — Read reviews"
-      : "☆ No ratings yet — Rate this product";
+    summary.textContent = data.count ? "★ " + Number(data.average).toFixed(1) + " out of 5 · " + data.count + " rating(s)" : "No ratings yet — be the first to rate this product.";
+    $("ratingJump").textContent = data.count ? "★ " + Number(data.average).toFixed(1) + " · " + data.count + " customer rating(s) — Read reviews" : "☆ No ratings yet — Rate this product";
     list.innerHTML = data.reviews.length ? data.reviews.map(review => `
       <article class="customer-review">
         <div class="review-stars">${"★".repeat(Number(review.rating))}${"☆".repeat(5 - Number(review.rating))}</div>
-        <strong>${safe(review.customer_name)}</strong>
-        <p>${safe(review.review)}</p>
-        <small>${safe(review.created_at)}</small>
+        <strong>${safe(review.customer_name)}</strong><p>${safe(review.review)}</p><small>${safe(review.created_at)}</small>
       </article>`).join("") : '<p class="no-reviews">No customer reviews yet.</p>';
-  } catch (error) {
-    summary.textContent = "Ratings temporarily unavailable.";
-    list.textContent = error.message;
-  }
+  } catch (error) { summary.textContent = "Ratings temporarily unavailable."; list.textContent = error.message; }
 }
-
-$("productPageContent").addEventListener("click", event => {
-  if (event.target.id !== "addProductButton" || !product) return;
-  const message = $("productAddMessage");
-  try {
-    const cart = JSON.parse(localStorage.getItem("ravastra-cart") || "[]");
-    const existing = cart.find(item => String(item.id) === String(product.id));
-    if (existing) {
-      if (existing.quantity >= Number(product.stock)) {
-        message.textContent = "Available stock limit reached.";
-        return;
-      }
-      existing.quantity += 1;
-    } else {
-      cart.push({
-        id: product.id,
-        name: product.name,
-        price: Number(product.price),
-        image: String(product.image || "").trim().split(/\s+/)[0],
-        quantity: 1
-      });
-    }
-    localStorage.setItem("ravastra-cart", JSON.stringify(cart));
-    message.innerHTML = 'Added to your bag. <a href="/?openCart=1">View bag and checkout ↗</a>';
-  } catch (error) {
-    message.textContent = "Could not update your bag. Please try again.";
-  }
-});
-
 $("productReviewForm").addEventListener("submit", async event => {
   event.preventDefault();
   if (!product) return;
-  const form = event.currentTarget;
-  const button = form.querySelector('button[type="submit"]');
-  const message = $("reviewMessage");
+  const form = event.currentTarget, button = form.querySelector('button[type="submit"]'), message = $("reviewMessage");
   const values = Object.fromEntries(new FormData(form).entries());
-  button.disabled = true;
-  button.textContent = "Submitting...";
+  button.disabled = true; button.textContent = "Submitting...";
   try {
-    const response = await fetch(API + "/reviews", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        productId: Number(product.id),
-        name: values.name,
-        rating: Number(values.rating),
-        review: values.review
-      })
-    });
+    const response = await fetch(API + "/reviews", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({productId:Number(product.id),name:values.name,rating:Number(values.rating),review:values.review})});
     const result = await response.json();
     if (!response.ok) throw new Error(result.message || "Could not submit rating.");
     message.textContent = "Thank you! Your rating has been submitted.";
-    form.reset();
-    await loadReviews();
-  } catch (error) {
-    message.textContent = error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = "Submit rating";
-  }
+    form.reset(); await loadReviews();
+  } catch (error) { message.textContent = error.message; }
+  finally { button.disabled = false; button.textContent = "Submit rating"; }
 });
-
 $("year").textContent = new Date().getFullYear();
 loadProduct();
