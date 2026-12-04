@@ -192,6 +192,14 @@ function showCheckout(){
   $("productModal").classList.add("open");
   $("productModal").setAttribute("aria-hidden","false");
   document.body.classList.add("no-scroll");
+  // Handle the checkout button directly as a fallback for browsers/pages
+  // where delegated form submission is not triggered.
+  $("placeOrderButton").addEventListener("click", event => {
+    event.preventDefault();
+    const form = $("checkoutForm");
+    if (!form || !form.reportValidity()) return;
+    placeOrder({ preventDefault() {}, currentTarget: form });
+  });
 }
 async function placeOrder(event){
   event.preventDefault();
