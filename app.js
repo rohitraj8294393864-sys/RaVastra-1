@@ -54,6 +54,7 @@ async function loadProducts(){
     $("catalogueNote").textContent="Preview catalogue: sample products only. Live products will appear after database setup.";
   }
   renderProducts();
+  renderRecentlyViewed();
 }
 function renderProducts(){
   const grid=$("productGrid");
@@ -114,7 +115,7 @@ function renderRecentlyViewed(){
   grid.innerHTML=recent.map(p=>`
     <article class="product-card">
       <a class="product-image-link" href="/product.html?id=${encodeURIComponent(p.id)}" aria-label="View ${safe(p.name)} details">
-        <div class="product-image-wrap"><img class="product-image" src="${safe(String(p.image||"").trim().split(/\\s+/)[0])}" alt="${safe(p.name)}" loading="lazy"><span class="product-tag">Recently viewed</span></div>
+        <div class="product-image-wrap"><img class="product-image" src="${safe(String(p.image||"").trim().split(/\s+/)[0])}" alt="${safe(p.name)}" loading="lazy"><span class="product-tag">Recently viewed</span></div>
       </a>
       <div class="product-info">
         <div class="product-category">${safe(p.category||"Collection")}</div>
