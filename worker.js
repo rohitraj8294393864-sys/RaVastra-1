@@ -217,6 +217,32 @@ async function sendOrderNotification(env, details) {
   }
 }
 
+async function ensureCouponTable(db) {
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS coupons (
+      code TEXT PRIMARY KEY,
+      discount_percent INTEGER NOT NULL,
+      minimum_order INTEGER NOT NULL DEFAULT 0,
+      expires_on TEXT NOT NULL,
+      active INTEGER NOT NULL DEFAULT 1
+    )
+  `).run();
+  await db.prepare("INSERT OR IGNORE INTO coupons(code,discount_percent,minimum_order,expires_on,active) VALUES('RAVASTRA10',10,500,'2026-12-31',1)").run();
+  for (const [column,definition] of [["coupon_code","TEXT"],["discount_amount","INTEGER NOT NULL DEFAULT 0"]]) {
+    try { await db.prepare("ALTER TABLE orders ADD COLUMN "+column+" "+definition).run(); }
+    catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
+  }
+}
+async function checkCoupon(db, code, amount) {
+  await ensureCouponTable(db);
+  const coupon=await db.prepare("SELECT code,discount_percent,minimum_order,expires_on,active FROM coupons WHERE code=? COLLATE NOCASE").bind(code).first();
+  if(!coupon || Number(coupon.active)!==1) return {valid:false,message:"Invalid coupon code."};
+  if(coupon.expires_on < new Date().toISOString().slice(0,10)) return {valid:false,message:"This coupon has expired."};
+  if(Number(amount)<Number(coupon.minimum_order)) return {valid:false,message:"Minimum order for this coupon is ₹"+Number(coupon.minimum_order).toLocaleString("en-IN")+"."};
+  const discount=Math.min(Number(amount),Math.floor(Number(amount)*Number(coupon.discount_percent)/100));
+  return {valid:true,code:coupon.code,discount,percent:Number(coupon.discount_percent),minimumOrder:Number(coupon.minimum_order),expiresOn:coupon.expires_on};
+}
+
 async function createOrder(env, body) {
   const db = env.DB;
   await ensureProductSaleColumn(db);
@@ -338,11 +364,18 @@ async function createOrder(env, body) {
   }
 
   if (!Number.isSafeInteger(subtotal) || subtotal <= 0) {
-    return json({
-      success: false,
-      message: "Invalid order total."
-    }, 400);
+    return json({ success:false, message:"Invalid order total." },400);
   }
+
+  let couponCode = String(body.couponCode || "").trim().toUpperCase();
+  let discountAmount = 0;
+  if (couponCode) {
+    const coupon = await checkCoupon(db,couponCode,subtotal);
+    if (!coupon.valid) return json({success:false,message:coupon.message},400);
+    couponCode = coupon.code;
+    discountAmount = coupon.discount;
+  }
+  const total = subtotal - discountAmount;
 
   const orderNumber = makeOrderNumber();
 
@@ -356,9 +389,9 @@ async function createOrder(env, body) {
     INSERT INTO orders (
       order_number, customer_name, phone, email,
       address, city, state, pincode,
-      payment_method, subtotal, total
+      payment_method, subtotal, total, coupon_code, discount_amount
     )
-    SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'COD', ?, ?
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'COD', ?, ?, ?, ?
     WHERE
       (SELECT COUNT(*) FROM products
        WHERE id IN (${placeholders})) = ?
@@ -369,7 +402,7 @@ async function createOrder(env, body) {
   `).bind(
     orderNumber, name, phone, email,
     address, city, state, pincode,
-    subtotal, subtotal,
+    subtotal, total, couponCode || null, discountAmount,
     ...productIds,
     productIds.length,
     ...productIds.flatMap(id => [id, quantities.get(id)])
@@ -417,7 +450,7 @@ async function createOrder(env, body) {
 
   await sendOrderNotification(env, {
     orderNumber, name, phone, email, address, city, state, pincode,
-    items: orderItems, total: subtotal
+    items: orderItems, total, subtotal, discountAmount, couponCode
   });
 
   return json({
@@ -425,7 +458,9 @@ async function createOrder(env, body) {
     orderNumber,
     paymentMethod: "COD",
     subtotal,
-    total: subtotal,
+    discountAmount,
+    couponCode: couponCode || null,
+    total,
     message: "Your Cash on Delivery order has been placed."
   }, 201);
 }
@@ -628,6 +663,14 @@ export default {
           database: "connected",
           project: "RaVastra"
         });
+      }
+
+      if (request.method === "GET" && path === "/api/coupons/validate") {
+        const code=String(url.searchParams.get("code")||"").trim().toUpperCase();
+        const amount=Number(url.searchParams.get("amount"));
+        if(!code || !Number.isSafeInteger(amount) || amount<=0) return json({success:false,message:"Enter a coupon code and valid cart amount."},400);
+        const result=await checkCoupon(env.DB,code,amount);
+        return json({success:result.valid,...result},result.valid?200:400);
       }
 
       if (request.method === "GET" && path === "/api/products") {
