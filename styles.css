@@ -120,6 +120,9 @@ h1 em, h2 em { color: #a38756; font-weight: 500; }
 .collection-form { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; }
 .collection-form label { display: flex; flex-direction: column; gap: 7px; font-size: 11px; color: #59625b; }
 .collection-form label:nth-child(4), .collection-form button, .collection-form .form-message { grid-column: 1/-1; }
+.collection-form .collection-wide { grid-column: 1/-1; }
+.collection-form input[type="file"] { padding: 9px; }
+.collection-form label small { color: var(--muted); font-size: 10px; }
 .collection-form input, .collection-form select, .collection-form textarea { width: 100%; border: 1px solid var(--line); padding: 12px; background: var(--cream); border-radius: 2px; font-size: 12px; }
 .collection-form textarea { resize: vertical; }
 .form-message { font-size: 12px; color: var(--green); margin: 0; }
