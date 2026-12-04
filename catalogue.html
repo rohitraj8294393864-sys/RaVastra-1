@@ -28,12 +28,18 @@
     .catalogue-item-copy h3{font:600 16px var(--sans);margin:0 0 6px;color:#302522}
     .catalogue-item-copy p{font-size:12px;line-height:1.6;color:#806c67;margin:0 0 10px;min-height:38px}
     .catalogue-status{display:inline-block;border-radius:20px;background:#fff1d8;color:#79531b;padding:6px 10px;font-size:10px;font-weight:700}
+    .temple-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .temple-guide-card{padding:20px;border:1px solid #e9ded8;border-radius:12px;background:#fff}
+    .temple-guide-card h3{font:600 18px var(--sans);color:#781b2b;margin:0 0 10px}
+    .temple-guide-card ul{margin:0;padding-left:19px;color:#68534d;font-size:13px;line-height:1.9}
+    .temple-guide-avoid{background:#fffaf6}
+    .temple-guide-note{font-size:12px;line-height:1.7;color:#806c67;margin:14px 2px 0}
     .catalogue-cta{margin-top:42px;padding:28px;background:#fff8f0;border:1px solid #f0dfd5;border-radius:14px;text-align:center}
     .catalogue-cta h2{font:600 27px var(--serif);color:#781b2b;margin:0 0 8px}
     .catalogue-cta p{font-size:13px;color:#806c67;line-height:1.7}
     .catalogue-cta a{display:inline-block;background:#861e34;color:#fff;padding:12px 22px;border-radius:24px;font-size:12px;font-weight:700;margin-top:8px}
     @media(max-width:900px){.catalogue-items{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:600px){.catalogue-page{padding:22px 4% 52px}.catalogue-hero{padding:32px 6%}.catalogue-items{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.catalogue-item-copy{padding:10px}.catalogue-item-copy h3{font-size:13px}.catalogue-item-copy p{font-size:11px;min-height:52px}.catalogue-section-heading{display:block}}
+    @media(max-width:600px){.temple-guide-grid{grid-template-columns:1fr}.catalogue-page{padding:22px 4% 52px}.catalogue-hero{padding:32px 6%}.catalogue-items{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.catalogue-item-copy{padding:10px}.catalogue-item-copy h3{font-size:13px}.catalogue-item-copy p{font-size:11px;min-height:52px}.catalogue-section-heading{display:block}}
   </style>
 </head>
 <body>
@@ -99,6 +105,32 @@
         <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=700&q=80" alt="Decorative wall art"><div class="catalogue-item-copy"><h3>Mosaic Wall Art</h3><p>Art created from safe, carefully finished broken ceramic pieces.</p><span class="catalogue-status">Coming Soon</span></div></article>
         <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=700&q=80" alt="Restored home furniture"><div class="catalogue-item-copy"><h3>Restored Home Décor</h3><p>Old usable objects refreshed through repair and creative finishing.</p><span class="catalogue-status">Coming Soon</span></div></article>
       </div>
+    </section>
+
+    <section class="catalogue-section" id="temple-waste-guide">
+      <div class="catalogue-section-heading"><div><h2>Temple Waste Collection Guide</h2><p>Please separate materials before submitting a collection request.</p></div></div>
+      <div class="temple-guide-grid">
+        <article class="temple-guide-card">
+          <h3>What you can give</h3>
+          <ul>
+            <li>Flowers and garlands (kept separate from plastic)</li>
+            <li>Tulsi leaves and other natural leaves</li>
+            <li>Coconut shells</li>
+            <li>Clean, dry pooja cloth</li>
+            <li>Unpainted clay diyas</li>
+          </ul>
+        </article>
+        <article class="temple-guide-card temple-guide-avoid">
+          <h3>Please keep these separate</h3>
+          <ul>
+            <li>Plastic wrappers, threads and packaging</li>
+            <li>Foil, glitter and synthetic decorations</li>
+            <li>Painted or chemically coated items</li>
+            <li>Food waste, glass and sharp objects</li>
+          </ul>
+        </article>
+      </div>
+      <p class="temple-guide-note">Keep materials in separate bags or containers. Do not mix flowers with plastic or foil. Collection availability will be confirmed by the RaVastra team after reviewing your request.</p>
     </section>
 
     <section class="catalogue-cta">
