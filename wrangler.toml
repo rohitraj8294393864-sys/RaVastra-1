@@ -13,3 +13,5 @@ binding = "DB"
 database_name = "ravastra-db"
 database_id = "f71c0f75-b831-4db5-a499-3e6a5e85a3fa"
 
+[vars]
+ORDER_NOTIFY_EMAIL = "rohitraj8294393864@gmail.com"
