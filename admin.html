@@ -22,7 +22,7 @@
 <h2>Products</h2><form id="productForm" class="product-form">
 <input type="hidden" name="id"><label>Product name<input name="name" required maxlength="120"></label>
 <label>Category<select name="category"><option>Bags & Accessories</option><option>Home Decor</option><option>Stationery</option><option>Statues & Idols</option><option>Other</option></select></label>
-<label>Price (₹)<input name="price" type="number" min="0" step="1" required></label><label>Stock<input name="stock" type="number" min="0" step="1" required></label>
+<label>Regular price (₹)<input name="price" type="number" min="0" step="1" required></label><label>Sale price (₹) <small>Optional; must be lower than regular price</small><input name="sale_price" type="number" min="1" step="1" placeholder="Leave blank for no discount"></label><label>Stock<input name="stock" type="number" min="0" step="1" required></label>
 <label>Materials<input name="materials"></label><label class="image-links-field">Product image links <textarea name="image" rows="4" placeholder="Paste first photo Direct Link&#10;Paste second photo Direct Link&#10;Paste third photo Direct Link"></textarea><small>One Postimages Direct Link per line. Customers can swipe through all photos.</small></label>
 <label class="wide">Description<textarea name="description" rows="3"></textarea></label>
 <label class="check"><input name="active" type="checkbox" checked> Visible on storefront</label>
