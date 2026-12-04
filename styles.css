@@ -311,27 +311,26 @@ body.no-scroll { overflow: hidden; }
 }
 
 
-/* Swipeable product photo gallery */
-.product-gallery{position:relative;min-width:0}
-.product-gallery .product-detail-image{touch-action:pan-y;user-select:none}
-.product-gallery .product-detail-image img{object-fit:contain}
-.gallery-arrow{position:absolute;top:42%;z-index:2;width:42px;height:42px;border:0;border-radius:50%;background:#ffffffdf;color:var(--green);font-size:30px;line-height:1;box-shadow:0 2px 12px #0002}
-.gallery-prev{left:12px}.gallery-next{right:12px}
-.gallery-counter{position:absolute;right:12px;top:12px;background:#173c2bd9;color:white;border-radius:20px;padding:6px 10px;font-size:11px}
-.gallery-thumbs{display:flex;gap:9px;overflow-x:auto;padding:12px 2px 4px}
-.gallery-thumb{flex:0 0 66px;width:66px;height:66px;padding:3px;border:1px solid var(--line);background:white;border-radius:3px}
-.gallery-thumb.active{border:2px solid var(--green)}
-.gallery-thumb img{width:100%;height:100%;object-fit:cover}
-.gallery-hint{text-align:center;color:var(--muted);font-size:10px;margin:6px 0}
-.image-links-field{grid-column:1/-1}
-.image-links-field textarea{width:100%;resize:vertical;min-height:90px;padding:11px;border:1px solid var(--line);background:var(--cream);font:12px var(--sans)}
-.image-links-field small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+/* Amazon-style product image gallery */
+.product-gallery{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:minmax(420px,1fr) auto;gap:12px;align-items:start;position:relative;min-width:0}
+.product-gallery .gallery-thumbs{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:10px;max-height:560px;overflow-y:auto;overflow-x:hidden;padding:2px 5px 2px 1px;scrollbar-width:thin}
+.product-gallery .product-detail-image{grid-column:2;grid-row:1;position:relative;min-height:420px;max-height:620px;aspect-ratio:1/1;background:#fff;display:grid;place-items:center;overflow:hidden;touch-action:pan-y;cursor:zoom-in}
+.product-gallery .product-detail-image img{width:100%;height:100%;max-height:620px;object-fit:contain}
+.gallery-thumb{flex:0 0 68px;width:68px;height:68px;padding:3px;border:1px solid #ddd;background:#fff;border-radius:2px}
+.gallery-thumb.active{border:2px solid #781b2b;box-shadow:0 0 0 1px #781b2b}
+.gallery-thumb img{width:100%;height:100%;object-fit:contain}
+.gallery-arrow{position:absolute;top:45%;z-index:2;width:42px;height:42px;border:1px solid #ddd;border-radius:50%;background:#ffffffed;color:#781b2b;font-size:28px;line-height:1;box-shadow:0 2px 8px #0002}
+.gallery-prev{left:92px}.gallery-next{right:12px}
+.gallery-counter{position:absolute;right:14px;top:12px;background:#333b;color:#fff;border-radius:4px;padding:5px 9px;font-size:12px}
+.gallery-hint{grid-column:1/-1;text-align:center;color:var(--muted);font-size:10px;margin:4px 0}
 @media(max-width:680px){
- .gallery-arrow{top:40%;width:38px;height:38px}
- .gallery-thumb{flex-basis:58px;width:58px;height:58px}
- .gallery-hint{font-size:9px}
+ .product-gallery{grid-template-columns:1fr;grid-template-rows:auto auto auto;gap:8px}
+ .product-gallery .product-detail-image{grid-column:1;grid-row:1;min-height:260px;max-height:430px;aspect-ratio:1/1}
+ .product-gallery .gallery-thumbs{grid-column:1;grid-row:2;flex-direction:row;max-height:none;overflow-x:auto;overflow-y:hidden;padding:3px 1px 7px}
+ .gallery-thumb{flex:0 0 62px;width:62px;height:62px}
+ .gallery-prev{left:10px}.gallery-next{right:10px}
+ .gallery-hint{grid-row:3}
 }
-
 
 /* RaVastra premium traditional storefront refresh */
 :root{--green:#781b2b;--green-dark:#55121f;--green-light:#f8e9e7;--cream:#fff7f0;--gold:#c69a55;--serif:"Playfair Display",Georgia,serif}
