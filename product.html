@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#173d32">
+  <meta name="description" content="Product details, prices and customer reviews at RaVastra.">
+  <title>Product | RaVastra</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="product-page">
+  <div class="announcement">Thoughtful products. A lighter footprint. <span>Discover RaVastra →</span></div>
+  <header class="site-header product-page-header">
+    <a class="brand" href="/" aria-label="RaVastra home"><span class="brand-mark">R</span><span>RaVastra<small>REIMAGINE • RECREATE</small></span></a>
+    <a class="text-link" href="/#shop">← Back to shop</a>
+    <a class="icon-button" href="/?openCart=1">View bag</a>
+  </header>
+  <main class="product-page-main">
+    <nav class="product-breadcrumb"><a href="/">Home</a> / <a href="/#shop">Shop</a> / <span id="breadcrumbName">Product</span></nav>
+    <div id="productPageContent" class="product-page-content"><p class="loading-message">Loading product details...</p></div>
+    <section class="reviews-panel product-page-reviews" id="reviewsSection">
+      <h2>Customer ratings &amp; reviews</h2>
+      <p id="detailRatingSummary" class="detail-rating-summary">Loading ratings...</p>
+      <div id="productReviewsList"><p>Loading reviews...</p></div>
+      <form id="productReviewForm" class="review-form">
+        <h3>Rate this product</h3>
+        <label>Your name<input name="name" maxlength="80" required placeholder="Enter your name"></label>
+        <label>Your rating<select name="rating" required><option value="">Choose stars</option><option value="5">★★★★★ - Excellent</option><option value="4">★★★★ - Very good</option><option value="3">★★★ - Good</option><option value="2">★★ - Fair</option><option value="1">★ - Poor</option></select></label>
+        <label>Your review<textarea name="review" rows="4" maxlength="500" required placeholder="Share your experience with this product"></textarea></label>
+        <button class="primary-button" type="submit">Submit rating</button>
+        <p class="review-message" id="reviewMessage" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+  <footer class="site-footer product-page-footer">
+    <div class="footer-bottom"><span>© <span id="year"></span> RaVastra. All rights reserved.</span><span><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms &amp; Conditions</a></span></div>
+  </footer>
+  <script src="/product.js" defer></script>
+</body>
+</html>
