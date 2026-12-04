@@ -444,7 +444,7 @@ async function createOrder(env, body) {
     const balance=await getLoyaltyBalance(db,loyaltyEmail);
     if(pointsToRedeem>balance) return json({success:false,message:"You do not have enough loyalty points."},400);
     if(pointsToRedeem%10!==0) return json({success:false,message:"Redeem points in multiples of 10. 10 points = ₹1."},400);
-    if(pointsToRedeem/10>totalAfterCoupon) return json({success:false,message:"Redeemed points cannot exceed the order amount."},400);
+    if(pointsToRedeem/10>totalAfterCoupon-referralDiscount) return json({success:false,message:"Redeemed points cannot exceed the order amount after referral discount."},400);
   }
   const loyaltyDiscountAmount=pointsToRedeem/10;
   const total = totalAfterCoupon-referralDiscount-loyaltyDiscountAmount;
