@@ -508,3 +508,11 @@ body.no-scroll { overflow: hidden; }
 .related-products-grid .product-name{font-size:17px}
 .related-products-grid .product-info{padding-top:10px}
 @media(max-width:680px){.related-products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.related-products-grid .product-name{font-size:15px}}
+
+
+/* Best sellers and recently trending products */
+.merchandising-section[hidden]{display:none}
+.merchandising-section{padding-top:30px;padding-bottom:12px}
+.merchandising-grid{margin-top:18px}
+.merchandising-proof{margin:6px 0 0;color:#80645e;font-size:11px}
+@media(max-width:680px){.merchandising-section{padding-top:22px}.merchandising-proof{font-size:10px}}
