@@ -516,3 +516,6 @@ body.no-scroll { overflow: hidden; }
 .merchandising-grid{margin-top:18px}
 .merchandising-proof{margin:6px 0 0;color:#80645e;font-size:11px}
 @media(max-width:680px){.merchandising-section{padding-top:22px}.merchandising-proof{font-size:10px}}
+
+/* Sale price and discount labels */
+.sale-price{color:#a51e35;font-weight:800}.regular-price{color:#857772;font-size:.72em;font-weight:500;margin-left:4px}.discount-badge{display:inline-block;margin-left:4px;padding:3px 6px;border-radius:4px;background:#fff0e9;color:#a51e35;font-size:10px;font-weight:800;vertical-align:middle;white-space:nowrap}.product-detail-price .discount-badge{font-size:12px}.product-detail-price .regular-price{font-size:.72em}
