@@ -590,11 +590,13 @@ async function ensureLoyaltyTables(db) {
 async function getOrCreateReferralCode(db,email) {
   const existing=await db.prepare("SELECT code FROM customer_referral_codes WHERE email=?").bind(email).first();
   if(existing?.code) return existing.code;
-  const digest=await sha256("ravastra-referral:"+email);
-  const code="RAV"+Array.from(crypto.getRandomValues(new Uint8Array(4))).map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
-  await db.prepare("INSERT OR IGNORE INTO customer_referral_codes(code,email) VALUES(?,?)").bind(code,email).run();
-  const row=await db.prepare("SELECT code FROM customer_referral_codes WHERE email=?").bind(email).first();
-  return row?.code||code;
+  for(let attempt=0;attempt<3;attempt++){
+    const code="RAV"+Array.from(crypto.getRandomValues(new Uint8Array(4))).map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+    await db.prepare("INSERT OR IGNORE INTO customer_referral_codes(code,email) VALUES(?,?)").bind(code,email).run();
+    const row=await db.prepare("SELECT code FROM customer_referral_codes WHERE email=?").bind(email).first();
+    if(row?.code) return row.code;
+  }
+  throw new Error("Could not create a referral code.");
 }
 async function getLoyaltySession(db, token) {
   if(!token) return null;
