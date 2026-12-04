@@ -11,6 +11,10 @@ let activeCategory = "All";
 let wishlist = JSON.parse(localStorage.getItem("ravastra-wishlist") || "[]").map(String);
 let showWishlistOnly = false;
 let appliedCoupon = null;
+let loyaltySessionToken = "";
+let verifiedLoyaltyEmail = "";
+let loyaltyBalance = 0;
+let loyaltyPointsToRedeem = 0;
 
 const fallbackProducts = [
   {id:"demo-1",name:"Everyday Recrafted Tote",price:499,category:"Bags & Accessories",materials:"Reclaimed fabric",description:"A practical everyday carry bag made using reclaimed fabric.",image:"https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=700&q=80",stock:10},
@@ -287,6 +291,7 @@ function showCheckout(){
   if(!cart.length){toast("Your bag is empty.");return;}
   const total=cart.reduce((sum,item)=>sum+Number(item.price)*Number(item.quantity),0);
   appliedCoupon=null;
+  loyaltySessionToken="";verifiedLoyaltyEmail="";loyaltyBalance=0;loyaltyPointsToRedeem=0;
   closeCart();
   $("productDetail").innerHTML=`
     <div class="checkout-panel">
@@ -307,7 +312,15 @@ function showCheckout(){
       <form id="checkoutForm" class="checkout-form">
         <label>Full name<input name="name" required maxlength="100" autocomplete="name" placeholder="Your full name"></label>
         <label>Mobile number<input name="phone" required type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel" placeholder="10-digit mobile number"></label>
-        <label>Email (optional)<input name="email" type="email" maxlength="150" autocomplete="email" placeholder="you@example.com"></label>
+        <label>Email (optional)<input name="email" id="checkoutEmail" type="email" maxlength="150" autocomplete="email" placeholder="you@example.com"></label>
+        <div class="loyalty-checkout checkout-wide">
+          <strong>RaVastra Rewards</strong>
+          <p>Earn 1 point for every ₹100 after your order is delivered. 1 point = ₹1.</p>
+          <div class="loyalty-otp-row"><button type="button" class="secondary-button" id="sendLoyaltyOtp">Send email OTP</button><input id="loyaltyOtpInput" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" aria-label="Email OTP"><button type="button" class="secondary-button" id="verifyLoyaltyOtp">Verify</button></div>
+          <p id="loyaltyMessage" class="form-message" aria-live="polite">Verify your email to check and redeem available points.</p>
+          <div class="loyalty-redeem-row" id="loyaltyRedeemRow" hidden><label>Points to redeem<input id="loyaltyPointsInput" type="number" min="0" step="1" value="0"></label><button type="button" class="secondary-button" id="applyLoyaltyPoints">Apply points</button></div>
+        </div>
+        <div class="checkout-line" id="loyaltyDiscountLine" hidden><span>Loyalty points discount</span><strong id="loyaltyDiscountValue"></strong></div>
         <label class="checkout-wide">Full delivery address<textarea name="address" required rows="3" maxlength="500" autocomplete="street-address" placeholder="House / flat, street, area"></textarea></label>
         <label>City<input name="city" required maxlength="80" autocomplete="address-level2" placeholder="City"></label>
         <label>State<input name="state" required maxlength="80" autocomplete="address-level1" placeholder="State"></label>
@@ -323,6 +336,40 @@ function showCheckout(){
   $("productModal").classList.add("open");
   $("productModal").setAttribute("aria-hidden","false");
   document.body.classList.add("no-scroll");
+  $("checkoutEmail").addEventListener("input",()=>{
+    const current=$("checkoutEmail").value.trim().toLowerCase();
+    if(verifiedLoyaltyEmail && current!==verifiedLoyaltyEmail){
+      loyaltySessionToken="";verifiedLoyaltyEmail="";loyaltyBalance=0;loyaltyPointsToRedeem=0;
+      $("loyaltyRedeemRow").hidden=true;$("loyaltyDiscountLine").hidden=true;
+      $("loyaltyMessage").textContent="Email changed. Verify this email again to use points.";
+      $("checkoutGrandTotal").textContent=money(total-(appliedCoupon?.discount||0));
+    }
+  });
+  $("sendLoyaltyOtp").addEventListener("click",async()=>{
+    const email=$("checkoutEmail").value.trim().toLowerCase(),button=$("sendLoyaltyOtp"),msg=$("loyaltyMessage");
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){msg.textContent="Please enter a valid email address first.";return;}
+    button.disabled=true;button.textContent="Sending...";
+    try{const response=await fetch(API+"/loyalty/send-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email})});const data=await response.json();if(!response.ok)throw new Error(data.message||"OTP could not be sent.");msg.textContent=data.message;}
+    catch(error){msg.textContent=error.message;}finally{button.disabled=false;button.textContent="Send email OTP";}
+  });
+  $("verifyLoyaltyOtp").addEventListener("click",async()=>{
+    const email=$("checkoutEmail").value.trim().toLowerCase(),otp=$("loyaltyOtpInput").value.trim(),button=$("verifyLoyaltyOtp"),msg=$("loyaltyMessage");
+    button.disabled=true;button.textContent="Verifying...";
+    try{const response=await fetch(API+"/loyalty/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,otp})});const data=await response.json();if(!response.ok)throw new Error(data.message||"OTP verification failed.");loyaltySessionToken=data.token;verifiedLoyaltyEmail=data.email;loyaltyBalance=Number(data.balance||0);loyaltyPointsToRedeem=0;$("loyaltyRedeemRow").hidden=loyaltyBalance<=0;$("loyaltyPointsInput").value="0";msg.textContent="Email verified. Available balance: "+loyaltyBalance+" points (₹"+loyaltyBalance+").";}
+    catch(error){loyaltySessionToken="";verifiedLoyaltyEmail="";msg.textContent=error.message;}
+    finally{button.disabled=false;button.textContent="Verify";}
+  });
+  $("applyLoyaltyPoints").addEventListener("click",()=>{
+    const requested=Number($("loyaltyPointsInput").value),availableTotal=total-(appliedCoupon?.discount||0);
+    if(!loyaltySessionToken||verifiedLoyaltyEmail!==$("checkoutEmail").value.trim().toLowerCase()){ $("loyaltyMessage").textContent="Verify your email before redeeming points.";return;}
+    if(!Number.isSafeInteger(requested)||requested<0){$("loyaltyMessage").textContent="Enter a whole number of points.";return;}
+    if(requested>loyaltyBalance||requested>availableTotal){$("loyaltyMessage").textContent="You can redeem up to "+Math.min(loyaltyBalance,availableTotal)+" points.";return;}
+    loyaltyPointsToRedeem=requested;
+    $("loyaltyDiscountLine").hidden=requested===0;
+    $("loyaltyDiscountValue").textContent="-"+money(requested);
+    $("checkoutGrandTotal").textContent=money(availableTotal-requested);
+    $("loyaltyMessage").textContent=requested+" points applied. Remaining points after this order: "+(loyaltyBalance-requested)+".";
+  });
   $("applyCouponButton").addEventListener("click",async()=>{
     const input=$("couponCodeInput"),msg=$("couponMessage"),button=$("applyCouponButton");
     const code=String(input.value||"").trim().toUpperCase();
@@ -334,6 +381,8 @@ function showCheckout(){
       const result=await response.json();
       if(!response.ok||!result.valid)throw new Error(result.message||"Coupon is not valid.");
       appliedCoupon={code:result.code,discount:Number(result.discount)};
+      loyaltyPointsToRedeem=0;
+      $("loyaltyPointsInput").value="0";$("loyaltyDiscountLine").hidden=true;
       $("couponDiscountLine").hidden=false;
       $("couponDiscountValue").textContent="-"+money(appliedCoupon.discount);
       $("checkoutGrandTotal").textContent=money(amount-appliedCoupon.discount);
@@ -369,12 +418,13 @@ async function placeOrder(event){
     const response=await fetch(`${API}/orders`,{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({customer,items,paymentMethod:"COD",couponCode:appliedCoupon?.code||""})
+      body:JSON.stringify({customer,items,paymentMethod:"COD",couponCode:appliedCoupon?.code||"",loyaltySessionToken,loyaltyPointsToRedeem})
     });
     const result=await response.json().catch(()=>({message:"Unexpected server response"}));
     if(!response.ok)throw new Error(result.message||"Order could not be placed. Please check your details and try again.");
     cart=[];
     appliedCoupon=null;
+    loyaltySessionToken="";verifiedLoyaltyEmail="";loyaltyBalance=0;loyaltyPointsToRedeem=0;
     saveCart();
     $("productDetail").innerHTML=`
       <div class="order-success">
@@ -383,7 +433,9 @@ async function placeOrder(event){
         <p>Your Cash on Delivery order has been received successfully.</p>
         <div class="order-number">Order number <strong>${safe(result.orderNumber)}</strong></div>
         ${result.discountAmount?'<p>Coupon '+safe(result.couponCode)+' discount: <strong>- '+money(result.discountAmount)+'</strong></p>':''}
+        ${result.loyaltyPointsRedeemed?'<p>Loyalty points used: <strong>'+Number(result.loyaltyPointsRedeemed)+'</strong></p>':''}
         <p>Total payable on delivery: <strong>${money(result.total)}</strong></p>
+        <p>You will earn loyalty points after this order is marked Delivered.</p>
         <p>Our team will process your order. You can close this window and continue shopping.</p>
         <button class="primary-button" data-close-modal>Continue shopping ↗</button>
       </div>`;
