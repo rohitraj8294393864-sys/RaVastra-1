@@ -382,7 +382,7 @@ function showCheckout(){
       if(!response.ok)throw new Error(data.message||"Coupons could not be loaded.");
       const coupons=Array.isArray(data.coupons)?data.coupons:[];
       if(!coupons.length){list.innerHTML='<p class="form-message">No active coupons available right now.</p>';return;}
-      list.innerHTML=coupons.map(c=>'<div class="available-coupon" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed #b7a18a;border-radius:10px;padding:10px"><div><strong>'+safe(c.code)+'</strong><div class="form-message">'+Number(c.discount_percent)+'% OFF · Min. order '+money(Number(c.minimum_order))+' · Valid till '+safe(c.expires_on)+'</div></div><button type="button" class="secondary-button coupon-choose" data-coupon="'+safe(c.code)+'">Apply coupon</button></div>').join("");
+      list.innerHTML=coupons.map(c=>'<div class="available-coupon" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed #b7a18a;border-radius:10px;padding:10px"><div><strong>'+safe(c.code)+'</strong><div class="form-message">'+Number(c.discount_percent)+'% OFF · Min. order '+money(Number(c.minimum_order))+' · Valid till '+safe(c.expires_on)+(c.usage_limit===null||c.usage_limit===undefined?'':' · '+Math.max(0,Number(c.usage_limit)-Number(c.used_count||0))+' uses left')+'</div></div><button type="button" class="secondary-button coupon-choose" data-coupon="'+safe(c.code)+'">Apply coupon</button></div>').join("");
       list.querySelectorAll(".coupon-choose").forEach(btn=>btn.addEventListener("click",()=>{
         $("couponCodeInput").value=btn.dataset.coupon||"";
         $("applyCouponButton").click();
