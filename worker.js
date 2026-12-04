@@ -493,9 +493,29 @@ async function adminRoutes(request,env,url) {
     if(collectionMatch && method==="PATCH"){
       const status=String((await request.json()).status||"");
       if(!["Pending","Accepted","Collected","Completed","Rejected"].includes(status)) return adminJson({success:false,message:"Invalid collection request status."},400);
-      const r=await db.prepare("UPDATE collection_requests SET status=? WHERE id=?").bind(status,Number(collectionMatch[1])).run();
-      if(!r.meta?.changes) return adminJson({success:false,message:"Collection request not found."},404);
-      return adminJson({success:true,message:"Collection request status updated.",changes:r.meta.changes});
+      const requestId=Number(collectionMatch[1]);
+      const existing=await db.prepare("SELECT request_number,customer_name,phone,material,address,status FROM collection_requests WHERE id=?").bind(requestId).first();
+      if(!existing) return adminJson({success:false,message:"Collection request not found."},404);
+      const r=await db.prepare("UPDATE collection_requests SET status=? WHERE id=?").bind(status,requestId).run();
+      if(!r.meta?.changes) return adminJson({success:false,message:"Collection request status was not changed."},404);
+      let emailNotificationSent=false;
+      if(env.RESEND_API_KEY && env.ORDER_NOTIFY_EMAIL && existing.status!==status){
+        try{
+          const emailResponse=await fetch("https://api.resend.com/emails",{
+            method:"POST",
+            headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
+            body:JSON.stringify({
+              from:"RaVastra <onboarding@resend.dev>",
+              to:[env.ORDER_NOTIFY_EMAIL],
+              subject:"RaVastra collection status updated: "+existing.request_number,
+              text:["A Give Waste collection request status was updated.","","Request: "+existing.request_number,"Customer: "+existing.customer_name,"Phone: "+existing.phone,"Item: "+existing.material,"Pickup address: "+existing.address,"Previous status: "+(existing.status||"New"),"New status: "+status].join("\n")
+            })
+          });
+          emailNotificationSent=emailResponse.ok;
+          if(!emailResponse.ok) console.error("COLLECTION_STATUS_EMAIL_FAILED",emailResponse.status,await emailResponse.text());
+        }catch(error){console.error("COLLECTION_STATUS_EMAIL_FAILED",error?.message||String(error));}
+      }
+      return adminJson({success:true,message:"Collection request status updated.",changes:r.meta.changes,emailNotificationSent});
     }
     if(method==="GET" && path==="/api/admin/orders"){
       const r=await db.prepare("SELECT o.*, (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS item_count FROM orders o ORDER BY o.created_at DESC LIMIT 200").all();
