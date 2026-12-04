@@ -13,3 +13,6 @@
 
 /* Product sale price fields and price display */
 .product-form label small{font-size:11px;color:#788278;font-weight:400}.product-form input[name="sale_price"]{border-color:#d6b77e}
+
+/* Coupon management */
+#couponsSection .product-form{max-width:850px}#couponList table{min-width:650px}
