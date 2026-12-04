@@ -4,6 +4,24 @@ const money = value => "₹" + Number(value || 0).toLocaleString("en-IN");
 function effectivePrice(p){const regular=Number(p.price)||0,sale=Number(p.sale_price);return Number.isFinite(sale)&&sale>0&&sale<regular?sale:regular;}
 function priceMarkup(p){const regular=Number(p.price)||0,sale=Number(p.sale_price);if(Number.isFinite(sale)&&sale>0&&sale<regular){const off=Math.round((regular-sale)/regular*100);return '<span class="sale-price">'+money(sale)+'</span> <del class="regular-price">'+money(regular)+'</del> <span class="discount-badge">'+off+'% OFF</span>';}return money(regular);}
 const $ = id => document.getElementById(id);
+const customerSessionKey="ravastra-customer-session";
+async function syncCustomerHeader(){
+ const link=$("accountHeaderLink"),logout=$("headerLogout");if(!link||!logout)return;
+ const token=sessionStorage.getItem(customerSessionKey)||"";
+ if(!token){link.querySelector("small").textContent="Login";logout.hidden=true;return;}
+ try{
+  const response=await fetch(API+"/loyalty/balance",{headers:{Authorization:"Bearer "+token}});
+  if(!response.ok)throw new Error("Session expired");
+  const data=await response.json();
+  link.querySelector("small").textContent="My Account";
+  link.title=data.email||"My Account";
+  logout.hidden=false;
+ }catch{
+  sessionStorage.removeItem(customerSessionKey);
+  link.querySelector("small").textContent="Login";link.removeAttribute("title");logout.hidden=true;
+ }
+}
+
 
 let products = [];
 let cart = JSON.parse(localStorage.getItem("ravastra-cart") || "[]");
@@ -557,5 +575,15 @@ $("mainNav").addEventListener("click",event=>{if(event.target.closest("a"))$("ma
 $("year").textContent=new Date().getFullYear();
 updateCart();
 updateWishlistCount();
+syncCustomerHeader();
+$("headerLogout").addEventListener("click",()=>{
+ sessionStorage.removeItem(customerSessionKey);
+ $("accountHeaderLink").querySelector("small").textContent="Login";
+ $("accountHeaderLink").removeAttribute("title");
+ $("headerLogout").hidden=true;
+ toast("You have been logged out.");
+});
+window.addEventListener("focus",syncCustomerHeader);
+
 loadProducts();
 if(new URLSearchParams(window.location.search).get("openCart")==="1") openCart();
