@@ -26,7 +26,12 @@ async function getProducts(db) {
     SELECT p.id, p.name, p.description, p.category, p.materials,
            p.price, p.image, p.stock, p.active,
            COALESCE(ROUND(AVG(r.rating), 1), 0) AS rating_average,
-           COUNT(r.id) AS rating_count
+           COUNT(r.id) AS rating_count,
+           (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.product_id = p.id) AS units_sold,
+           (SELECT COALESCE(SUM(oi.quantity), 0)
+              FROM order_items oi JOIN orders o ON o.id = oi.order_id
+             WHERE oi.product_id = p.id
+               AND datetime(o.created_at) >= datetime('now', '-30 days')) AS recent_units_sold
     FROM products p
     LEFT JOIN product_reviews r ON r.product_id = p.id
     WHERE p.active = 1
