@@ -347,7 +347,7 @@ function showCheckout(){
   });
   $("sendLoyaltyOtp").addEventListener("click",async()=>{
     const email=$("checkoutEmail").value.trim().toLowerCase(),button=$("sendLoyaltyOtp"),msg=$("loyaltyMessage");
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){msg.textContent="Please enter a valid email address first.";return;}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.textContent="Please enter a valid email address first.";return;}
     button.disabled=true;button.textContent="Sending...";
     try{const response=await fetch(API+"/loyalty/send-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email})});const data=await response.json();if(!response.ok)throw new Error(data.message||"OTP could not be sent.");msg.textContent=data.message;}
     catch(error){msg.textContent=error.message;}finally{button.disabled=false;button.textContent="Send email OTP";}
@@ -355,7 +355,7 @@ function showCheckout(){
   $("verifyLoyaltyOtp").addEventListener("click",async()=>{
     const email=$("checkoutEmail").value.trim().toLowerCase(),otp=$("loyaltyOtpInput").value.trim(),button=$("verifyLoyaltyOtp"),msg=$("loyaltyMessage");
     button.disabled=true;button.textContent="Verifying...";
-    try{const response=await fetch(API+"/loyalty/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,otp})});const data=await response.json();if(!response.ok)throw new Error(data.message||"OTP verification failed.");loyaltySessionToken=data.token;verifiedLoyaltyEmail=data.email;loyaltyBalance=Number(data.balance||0);loyaltyPointsToRedeem=0;$("loyaltyRedeemRow").hidden=loyaltyBalance<=0;$("loyaltyPointsInput").value="0";msg.textContent="Email verified. Available balance: "+loyaltyBalance+" points (₹"+loyaltyBalance+").";}
+    try{const response=await fetch(API+"/loyalty/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,otp})});const data=await response.json();if(!response.ok)throw new Error(data.message||"OTP verification failed.");loyaltySessionToken=data.token;verifiedLoyaltyEmail=data.email;loyaltyBalance=Number(data.balance||0);loyaltyPointsToRedeem=0;$("loyaltyRedeemRow").hidden=loyaltyBalance<=0;$("loyaltyPointsInput").value="0";msg.textContent="Email verified. Available balance: "+loyaltyBalance+" points (₹"+(loyaltyBalance/10)+").";}
     catch(error){loyaltySessionToken="";verifiedLoyaltyEmail="";msg.textContent=error.message;}
     finally{button.disabled=false;button.textContent="Verify";}
   });
