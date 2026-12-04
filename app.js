@@ -246,15 +246,18 @@ async function submitCollection(event){
   event.preventDefault();
   const form=event.currentTarget;
   const message=$("collectionMessage");
-  const data=Object.fromEntries(new FormData(form).entries());
+  const button=form.querySelector('button[type="submit"]');
+  button.disabled=true;
+  button.textContent="Submitting...";
   message.textContent="Submitting request...";
   try{
-    const response=await fetch(`${API}/collections`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+    const response=await fetch(`${API}/collections`,{method:"POST",body:new FormData(form)});
     const result=await response.json();
     if(!response.ok)throw new Error(result.message||"Request could not be submitted.");
-    message.textContent="Request received! Your request ID: "+(result.requestNumber||"Submitted");
+    message.textContent="Request received! Your request ID: "+(result.requestNumber||"Submitted")+". We will contact you soon.";
     form.reset();
   }catch(error){message.textContent=error.message||"Collection request could not be submitted. Please try again.";}
+  finally{button.disabled=false;button.textContent="Send collection request ↗";}
 }
 
 document.addEventListener("click",event=>{
