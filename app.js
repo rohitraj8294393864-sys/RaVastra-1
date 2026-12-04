@@ -312,6 +312,23 @@ async function placeOrder(event){
     button.textContent="Place COD order ↗";
   }
 }
+async function trackOrder(event){
+  event.preventDefault();
+  const form=event.currentTarget, result=$("trackOrderResult"), button=form.querySelector('button[type="submit"]');
+  const values=Object.fromEntries(new FormData(form).entries());
+  result.textContent="Checking your order..."; button.disabled=true;
+  try{
+    const params=new URLSearchParams({orderNumber:String(values.orderNumber||"").trim(),phone:String(values.phone||"").replace(/\\s/g,"")});
+    const response=await fetch(`${API}/orders/track?${params.toString()}`);
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.message||"Order could not be found. Check your details.");
+    const steps=["New","Confirmed","Processing","Shipped","Delivered"];
+    const status=String(data.order.status||"New");
+    const cancelled=status==="Cancelled";
+    result.innerHTML=`<div class="track-order-card"><p class="eyebrow">ORDER ${safe(data.order.order_number)}</p><h3>${cancelled?"Order cancelled":"Current status: "+safe(status)}</h3><p>Placed on: ${safe(data.order.created_at)}</p><div class="track-progress ${cancelled?"is-cancelled":""}">${steps.map((step,i)=>`<div class="track-step ${!cancelled&&steps.indexOf(status)>=i?"completed":""}"><span>${i+1}</span><small>${step}</small></div>`).join("")}</div><div class="track-order-lines">${(data.items||[]).map(item=>`<p><span>${safe(item.product_name)} × ${Number(item.quantity)}</span><strong>${money(Number(item.unit_price)*Number(item.quantity))}</strong></p>`).join("")}</div><p class="track-order-total">Total payable (COD): <strong>${money(data.order.total)}</strong></p></div>`;
+  }catch(error){result.textContent=error.message||"Unable to track this order right now."}
+  finally{button.disabled=false;}
+}
 async function submitCollection(event){
   event.preventDefault();
   const form=event.currentTarget;
@@ -376,6 +393,7 @@ $("priceFilter").addEventListener("change",renderProducts);
 $("sortProducts").addEventListener("change",renderProducts);
 $("inStockOnly").addEventListener("change",renderProducts);
 $("collectionForm").addEventListener("submit",submitCollection);
+$("trackOrderForm").addEventListener("submit",trackOrder);
 $("menuToggle").addEventListener("click",()=>$("mainNav").classList.toggle("open"));
 $("mainNav").addEventListener("click",event=>{if(event.target.closest("a"))$("mainNav").classList.remove("open");});
 $("year").textContent=new Date().getFullYear();
