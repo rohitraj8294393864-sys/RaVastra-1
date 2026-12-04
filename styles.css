@@ -458,3 +458,9 @@ body.no-scroll { overflow: hidden; }
 .wishlist-heart.is-saved{color:#d71935}
 .header-action #wishlistCount{width:18px;height:18px;font-size:10px;right:-8px;top:-3px}
 .wishlist-active{color:#ffe8a6!important}
+
+
+/* Cart improvements: line totals and clear bag action */
+.clear-cart-button{display:inline-block;margin-top:7px;padding:5px 10px;border:1px solid #e3d4cf;border-radius:15px;background:#fff;color:#781b2b;font:11px var(--sans);cursor:pointer}
+.clear-cart-button[hidden]{display:none}
+.cart-line-total{display:block;margin:3px 0 6px;color:#781b2b;font-size:12px}
