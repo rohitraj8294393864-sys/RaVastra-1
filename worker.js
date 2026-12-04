@@ -512,8 +512,16 @@ async function adminRoutes(request,env,url) {
         if(!existing.email){
           emailNotificationError="Customer email was not provided for this older request.";
         } else {
-          const subject="Your RaVastra collection request is now "+status;
-          const emailText=["Namaste "+existing.customer_name+",","","Your RaVastra Give Waste collection request status has been updated.","","Request number: "+existing.request_number,"Previous status: "+(existing.status||"New"),"New status: "+status,"Item: "+existing.material,"Pickup address: "+existing.address,"","For any questions, please contact RaVastra.","Thank you,","RaVastra Team"].join("\n");
+          const statusMessages={
+            Pending:{subject:"RaVastra: We received your collection request",heading:"Your request has been received",body:"Thank you for contacting RaVastra. We have received your Give Waste collection request and our team will review it shortly.",next:"We will update you when the request is reviewed."},
+            Accepted:{subject:"RaVastra: Your collection request is accepted",heading:"Good news! Your request is accepted",body:"Our team has accepted your Give Waste collection request.",next:"Our team will contact you to coordinate the collection."},
+            Collected:{subject:"RaVastra: Your items have been collected",heading:"Collection completed",body:"The items listed in your Give Waste request have been collected by our team.",next:"Thank you for helping give reusable materials a new life."},
+            Completed:{subject:"RaVastra: Your collection request is complete",heading:"Your request is successfully completed",body:"Your Give Waste collection request has been marked as completed.",next:"Your contribution helps reduce waste and support reuse. Thank you!"},
+            Rejected:{subject:"RaVastra: Update about your collection request",heading:"An update about your request",body:"We are sorry, but we are unable to accept this Give Waste collection request at this time.",next:"Please contact the RaVastra team if you need more information."}
+          };
+          const copy=statusMessages[status]||{subject:"RaVastra: Collection request update",heading:"Your request status has changed",body:"Your Give Waste collection request has been updated.",next:"Please contact RaVastra if you have questions."};
+          const subject=copy.subject;
+          const emailText=["Namaste "+existing.customer_name+",","",copy.heading,"",copy.body,"",copy.next,"","Request number: "+existing.request_number,"Previous status: "+(existing.status||"New"),"Current status: "+status,"Item: "+existing.material,"Pickup address: "+existing.address,"","Thank you,","RaVastra Team"].join("\n");
           if(env.GMAIL_SCRIPT_URL && env.GMAIL_SCRIPT_SECRET){
             try{
               const gmailResponse=await fetch(env.GMAIL_SCRIPT_URL,{
