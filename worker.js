@@ -61,8 +61,25 @@ async function createProductReview(db, body) {
   return json({success:true,message:"Thank you! Your rating has been submitted.",average:Number(summary?.average||0),count:Number(summary?.count||0)},201);
 }
 
+async function ensureCollectionTable(db) {
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS collection_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      request_number TEXT NOT NULL UNIQUE,
+      customer_name TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      material TEXT NOT NULL,
+      quantity TEXT DEFAULT '',
+      address TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Pending',
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+}
+
 async function createCollection(env, formData) {
   const db = env.DB;
+  await ensureCollectionTable(db);
   const name = String(formData.get("name") || "").trim();
   const phone = String(formData.get("phone") || "").replace(/\s/g, "");
   const material = String(formData.get("material") || "").trim();
@@ -454,6 +471,7 @@ async function adminRoutes(request,env,url) {
       return adminJson({success:true,changes:r.meta?.changes||0,message:"Product hidden from storefront."});
     }
     if(method==="GET" && path==="/api/admin/collections"){
+      await ensureCollectionTable(db);
       const r=await db.prepare("SELECT id,request_number,customer_name,phone,material,quantity,address,status,created_at FROM collection_requests ORDER BY created_at DESC LIMIT 200").all();
       return adminJson({success:true,requests:r.results||[]});
     }
