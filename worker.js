@@ -404,9 +404,11 @@ async function createOrder(env, body) {
     if(!session || session.email!==loyaltyEmail) return json({success:false,message:"Verify this checkout email with OTP before redeeming points."},401);
     const balance=await getLoyaltyBalance(db,loyaltyEmail);
     if(pointsToRedeem>balance) return json({success:false,message:"You do not have enough loyalty points."},400);
-    if(pointsToRedeem>totalAfterCoupon) return json({success:false,message:"Redeemed points cannot exceed the order amount."},400);
+    if(pointsToRedeem%10!==0) return json({success:false,message:"Redeem points in multiples of 10. 10 points = ₹1."},400);
+    if(pointsToRedeem/10>totalAfterCoupon) return json({success:false,message:"Redeemed points cannot exceed the order amount."},400);
   }
-  const total = totalAfterCoupon-pointsToRedeem;
+  const loyaltyDiscountAmount=pointsToRedeem/10;
+  const total = totalAfterCoupon-loyaltyDiscountAmount;
 
   const orderNumber = makeOrderNumber();
 
@@ -502,6 +504,7 @@ async function createOrder(env, body) {
     discountAmount,
     couponCode: couponCode || null,
     loyaltyPointsRedeemed:pointsToRedeem,
+    loyaltyDiscountAmount,
     total,
     message: "Your Cash on Delivery order has been placed."
   }, 201);
@@ -711,7 +714,7 @@ async function adminRoutes(request,env,url) {
           if(loyaltyPointsEarned>0) await db.prepare("UPDATE orders SET loyalty_points_earned=? WHERE id=?").bind(loyaltyPointsEarned,id).run();
           if(Number(earnResult.meta?.changes||0)>0){
             const balance=await getLoyaltyBalance(db,String(existing.email).trim().toLowerCase());
-            const pointsMail=await sendCustomerEmail(env,existing.email,"RaVastra Rewards: "+loyaltyPointsEarned+" points earned",["Namaste "+existing.customer_name+",","","Your order "+existing.order_number+" has been delivered. Thank you!","You earned "+loyaltyPointsEarned+" loyalty points.","Your current points balance is "+balance+".","1 point = ₹1 and you can redeem points on your next order after email OTP verification.","","RaVastra Team"].join("\n"));
+            const pointsMail=await sendCustomerEmail(env,existing.email,"RaVastra Rewards: "+loyaltyPointsEarned+" points earned",["Namaste "+existing.customer_name+",","","Your order "+existing.order_number+" has been delivered. Thank you!","You earned "+loyaltyPointsEarned+" loyalty points.","Your current points balance is "+balance+".","100 points = ₹10 discount. You can redeem points on your next order after email OTP verification.","","RaVastra Team"].join("\n"));
             if(!pointsMail.sent) console.error("LOYALTY_POINTS_EMAIL_FAILED",pointsMail.error);
           }
         }
