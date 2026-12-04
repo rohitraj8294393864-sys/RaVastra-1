@@ -63,7 +63,7 @@ function renderProducts(){
         <div class="product-category">${safe(p.category||"Collection")}</div>
         <h3 class="product-name"><a href="/product.html?id=${encodeURIComponent(p.id)}">${safe(p.name)}</a></h3>
         <div class="product-price">${money(p.price)}</div>
-        <div class="product-rating-summary">${Number(p.rating_count)>0?"★ "+Number(p.rating_average).toFixed(1)+" · "+Number(p.rating_count)+" rating(s)":"☆ No ratings yet"}</div>
+        <a class="product-rating-summary" href="/product.html?id=${encodeURIComponent(p.id)}#reviewsSection">${Number(p.rating_count)>0?"★ "+Number(p.rating_average).toFixed(1)+" · "+Number(p.rating_count)+" rating(s)":"☆ No ratings yet"} · Read reviews</a>
         <div class="product-bottom">
           <button class="add-cart" data-add="${safe(p.id)}">Add to bag +</button>
           <a class="details-link" href="/product.html?id=${encodeURIComponent(p.id)}">View details</a>
