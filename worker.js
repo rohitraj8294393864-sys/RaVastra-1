@@ -104,7 +104,8 @@ async function sendOrderNotification(env, details) {
   }
 }
 
-async function createOrder(db, body) {
+async function createOrder(env, body) {
+  const db = env.DB;
   const customer = body.customer || body;
 
   const name = String(customer.name || customer.customer_name || "").trim();
