@@ -315,7 +315,7 @@ function showCheckout(){
         <label>Email (optional)<input name="email" id="checkoutEmail" type="email" maxlength="150" autocomplete="email" placeholder="you@example.com"></label>
         <div class="loyalty-checkout checkout-wide">
           <strong>RaVastra Rewards</strong>
-          <p>Earn 1 point for every ₹100 after your order is delivered. 1 point = ₹1.</p>
+          <p>Earn 1 point for every ₹100 after your order is delivered. Redeem 100 points for ₹10 off.</p>
           <div class="loyalty-otp-row"><button type="button" class="secondary-button" id="sendLoyaltyOtp">Send email OTP</button><input id="loyaltyOtpInput" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" aria-label="Email OTP"><button type="button" class="secondary-button" id="verifyLoyaltyOtp">Verify</button></div>
           <p id="loyaltyMessage" class="form-message" aria-live="polite">Verify your email to check and redeem available points.</p>
           <div class="loyalty-redeem-row" id="loyaltyRedeemRow" hidden><label>Points to redeem<input id="loyaltyPointsInput" type="number" min="0" step="1" value="0"></label><button type="button" class="secondary-button" id="applyLoyaltyPoints">Apply points</button></div>
@@ -363,12 +363,15 @@ function showCheckout(){
     const requested=Number($("loyaltyPointsInput").value),availableTotal=total-(appliedCoupon?.discount||0);
     if(!loyaltySessionToken||verifiedLoyaltyEmail!==$("checkoutEmail").value.trim().toLowerCase()){ $("loyaltyMessage").textContent="Verify your email before redeeming points.";return;}
     if(!Number.isSafeInteger(requested)||requested<0){$("loyaltyMessage").textContent="Enter a whole number of points.";return;}
-    if(requested>loyaltyBalance||requested>availableTotal){$("loyaltyMessage").textContent="You can redeem up to "+Math.min(loyaltyBalance,availableTotal)+" points.";return;}
+    if(requested%10!==0){$("loyaltyMessage").textContent="Redeem points in multiples of 10. 100 points = ₹10.";return;}
+    const maxRedeemPoints=Math.min(loyaltyBalance,Math.floor(availableTotal*10));
+    if(requested>maxRedeemPoints){$("loyaltyMessage").textContent="You can redeem up to "+(Math.floor(maxRedeemPoints/10)*10)+" points for this order.";return;}
     loyaltyPointsToRedeem=requested;
+    const rupeeDiscount=requested/10;
     $("loyaltyDiscountLine").hidden=requested===0;
-    $("loyaltyDiscountValue").textContent="-"+money(requested);
-    $("checkoutGrandTotal").textContent=money(availableTotal-requested);
-    $("loyaltyMessage").textContent=requested+" points applied. Remaining points after this order: "+(loyaltyBalance-requested)+".";
+    $("loyaltyDiscountValue").textContent="-"+money(rupeeDiscount);
+    $("checkoutGrandTotal").textContent=money(availableTotal-rupeeDiscount);
+    $("loyaltyMessage").textContent=requested+" points applied (₹"+rupeeDiscount+" off). Remaining points after this order: "+(loyaltyBalance-requested)+".";
   });
   $("applyCouponButton").addEventListener("click",async()=>{
     const input=$("couponCodeInput"),msg=$("couponMessage"),button=$("applyCouponButton");
@@ -433,7 +436,7 @@ async function placeOrder(event){
         <p>Your Cash on Delivery order has been received successfully.</p>
         <div class="order-number">Order number <strong>${safe(result.orderNumber)}</strong></div>
         ${result.discountAmount?'<p>Coupon '+safe(result.couponCode)+' discount: <strong>- '+money(result.discountAmount)+'</strong></p>':''}
-        ${result.loyaltyPointsRedeemed?'<p>Loyalty points used: <strong>'+Number(result.loyaltyPointsRedeemed)+'</strong></p>':''}
+        ${result.loyaltyPointsRedeemed?'<p>Loyalty points used: <strong>'+Number(result.loyaltyPointsRedeemed)+'</strong> (₹'+Number(result.loyaltyDiscountAmount||0)+' discount)</p>':''}
         <p>Total payable on delivery: <strong>${money(result.total)}</strong></p>
         <p>You will earn loyalty points after this order is marked Delivered.</p>
         <p>Our team will process your order. You can close this window and continue shopping.</p>
