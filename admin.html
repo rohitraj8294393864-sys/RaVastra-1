@@ -38,6 +38,7 @@
 <label>Discount (%)<input name="discount_percent" type="number" min="1" max="90" step="1" required value="10"></label>
 <label>Minimum order (₹)<input name="minimum_order" type="number" min="0" step="1" required value="500"></label>
 <label>Expiry date<input name="expires_on" type="date" required></label>
+<label>Maximum uses <small>Leave blank for unlimited; e.g. 100</small><input name="usage_limit" type="number" min="1" step="1" placeholder="Unlimited"></label>
 <label class="check"><input name="active" type="checkbox" checked> Active on checkout</label>
 <div class="actions wide"><button type="submit" id="saveCoupon">Create coupon</button><button type="button" class="secondary" id="clearCoupon">Clear form</button></div>
 </form><p id="couponMessage" class="message" aria-live="polite"></p><div id="couponList" class="table-wrap"></div>
