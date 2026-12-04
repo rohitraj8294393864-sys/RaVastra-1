@@ -319,6 +319,9 @@ function showCheckout(){
           <p>Earn 1 point for every ₹100 after your order is delivered. Redeem 100 points for ₹10 off.</p>
           <div class="loyalty-otp-row"><button type="button" class="secondary-button" id="sendLoyaltyOtp">Send email OTP</button><input id="loyaltyOtpInput" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" aria-label="Email OTP"><button type="button" class="secondary-button" id="verifyLoyaltyOtp">Verify</button></div>
           <p id="loyaltyMessage" class="form-message" aria-live="polite">Verify your email to check and redeem available points.</p>
+          <p id="myReferralCode" class="form-message" aria-live="polite"></p>
+          <label>Referral code (new customers only)<input id="referralCodeInput" name="referralCode" maxlength="20" autocomplete="off" placeholder="Enter friend's referral code"></label>
+          <small>First order ₹300+: get 10% off, up to ₹100. Your friend earns 100 points after delivery.</small>
           <div class="loyalty-redeem-row" id="loyaltyRedeemRow" hidden><label>Points to redeem<input id="loyaltyPointsInput" type="number" min="0" step="1" value="0"></label><button type="button" class="secondary-button" id="applyLoyaltyPoints">Apply points</button></div>
         </div>
         <div class="checkout-line" id="loyaltyDiscountLine" hidden><span>Loyalty points discount</span><strong id="loyaltyDiscountValue"></strong></div>
@@ -356,7 +359,8 @@ function showCheckout(){
   $("verifyLoyaltyOtp").addEventListener("click",async()=>{
     const email=$("checkoutEmail").value.trim().toLowerCase(),otp=$("loyaltyOtpInput").value.trim(),button=$("verifyLoyaltyOtp"),msg=$("loyaltyMessage");
     button.disabled=true;button.textContent="Verifying...";
-    try{const response=await fetch(API+"/loyalty/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,otp})});const data=await response.json();if(!response.ok)throw new Error(data.message||"OTP verification failed.");loyaltySessionToken=data.token;verifiedLoyaltyEmail=data.email;loyaltyBalance=Number(data.balance||0);loyaltyPointsToRedeem=0;$("loyaltyRedeemRow").hidden=loyaltyBalance<=0;$("loyaltyPointsInput").value="0";msg.textContent="Email verified. Available balance: "+loyaltyBalance+" points (₹"+(loyaltyBalance/10)+").";}
+    try{const response=await fetch(API+"/loyalty/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,otp})});const data=await response.json();if(!response.ok)throw new Error(data.message||"OTP verification failed.");loyaltySessionToken=data.token;verifiedLoyaltyEmail=data.email;loyaltyBalance=Number(data.balance||0);loyaltyPointsToRedeem=0;$("loyaltyRedeemRow").hidden=loyaltyBalance<=0;$("loyaltyPointsInput").value="0";msg.textContent="Email verified. Available balance: "+loyaltyBalance+" points (₹"+(loyaltyBalance/10)+").";
+      $("myReferralCode").textContent="Your referral code: "+data.referralCode+" — share it with a new customer.";}
     catch(error){loyaltySessionToken="";verifiedLoyaltyEmail="";msg.textContent=error.message;}
     finally{button.disabled=false;button.textContent="Verify";}
   });
@@ -438,7 +442,7 @@ async function placeOrder(event){
     const response=await fetch(`${API}/orders`,{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({customer,items,paymentMethod:"COD",couponCode:appliedCoupon?.code||"",loyaltySessionToken,loyaltyPointsToRedeem})
+      body:JSON.stringify({customer,items,paymentMethod:"COD",couponCode:appliedCoupon?.code||"",loyaltySessionToken,loyaltyPointsToRedeem,referralCode:$("referralCodeInput")?.value.trim().toUpperCase()||""})
     });
     const result=await response.json().catch(()=>({message:"Unexpected server response"}));
     if(!response.ok)throw new Error(result.message||"Order could not be placed. Please check your details and try again.");
@@ -453,6 +457,7 @@ async function placeOrder(event){
         <p>Your Cash on Delivery order has been received successfully.</p>
         <div class="order-number">Order number <strong>${safe(result.orderNumber)}</strong></div>
         ${result.discountAmount?'<p>Coupon '+safe(result.couponCode)+' discount: <strong>- '+money(result.discountAmount)+'</strong></p>':''}
+        ${result.referralDiscount?'<p>Referral discount: <strong>- '+money(result.referralDiscount)+'</strong></p>':''}
         ${result.loyaltyPointsRedeemed?'<p>Loyalty points used: <strong>'+Number(result.loyaltyPointsRedeemed)+'</strong> (₹'+Number(result.loyaltyDiscountAmount||0)+' discount)</p>':''}
         <p>Total payable on delivery: <strong>${money(result.total)}</strong></p>
         <p>You will earn loyalty points after this order is marked Delivered.</p>
