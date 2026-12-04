@@ -307,7 +307,8 @@ function showCheckout(){
       <div class="coupon-entry" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:14px 0">
         <label style="flex:1;min-width:180px">Coupon code<input id="couponCodeInput" maxlength="40" placeholder="Enter coupon code" autocomplete="off"></label>
         <button type="button" class="secondary-button" id="applyCouponButton">Apply</button>
-        <p id="couponMessage" class="form-message" style="width:100%;margin:0" aria-live="polite">Use RAVASTRA10 for 10% off orders of ₹500 or more. Valid until 31 Dec 2026.</p>
+        <p id="couponMessage" class="form-message" style="width:100%;margin:0" aria-live="polite">Choose an available coupon below or enter a code.</p>
+        <div id="availableCoupons" class="available-coupons" style="width:100%;display:grid;gap:8px;margin-top:8px" aria-live="polite"><p class="form-message">Loading available coupons...</p></div>
       </div>
       <form id="checkoutForm" class="checkout-form">
         <label>Full name<input name="name" required maxlength="100" autocomplete="name" placeholder="Your full name"></label>
@@ -373,6 +374,22 @@ function showCheckout(){
     $("checkoutGrandTotal").textContent=money(availableTotal-rupeeDiscount);
     $("loyaltyMessage").textContent=requested+" points applied (₹"+rupeeDiscount+" off). Remaining points after this order: "+(loyaltyBalance-requested)+".";
   });
+  async function loadAvailableCoupons(){
+    const list=$("availableCoupons");
+    try{
+      const response=await fetch(API+"/coupons");
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.message||"Coupons could not be loaded.");
+      const coupons=Array.isArray(data.coupons)?data.coupons:[];
+      if(!coupons.length){list.innerHTML='<p class="form-message">No active coupons available right now.</p>';return;}
+      list.innerHTML=coupons.map(c=>'<div class="available-coupon" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed #b7a18a;border-radius:10px;padding:10px"><div><strong>'+safe(c.code)+'</strong><div class="form-message">'+Number(c.discount_percent)+'% OFF · Min. order '+money(Number(c.minimum_order))+' · Valid till '+safe(c.expires_on)+'</div></div><button type="button" class="secondary-button coupon-choose" data-coupon="'+safe(c.code)+'">Apply coupon</button></div>').join("");
+      list.querySelectorAll(".coupon-choose").forEach(btn=>btn.addEventListener("click",()=>{
+        $("couponCodeInput").value=btn.dataset.coupon||"";
+        $("applyCouponButton").click();
+      }));
+    }catch(error){list.innerHTML='<p class="form-message">Could not load coupons. You can still enter a coupon code manually.</p>';}
+  }
+  loadAvailableCoupons();
   $("applyCouponButton").addEventListener("click",async()=>{
     const input=$("couponCodeInput"),msg=$("couponMessage"),button=$("applyCouponButton");
     const code=String(input.value||"").trim().toUpperCase();
