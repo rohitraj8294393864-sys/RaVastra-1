@@ -589,6 +589,30 @@ async function adminRoutes(request,env,url) {
       return adminJson({success:true},200,{"Set-Cookie":"rv_admin=; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=0"});
     }
     if(method==="GET" && path==="/api/admin/me") return adminJson({success:true,username:admin.username});
+    if(method==="GET" && path==="/api/admin/coupons"){
+      await ensureCouponTable(db);
+      const r=await db.prepare("SELECT code,discount_percent,minimum_order,expires_on,active FROM coupons ORDER BY code").all();
+      return adminJson({success:true,coupons:r.results||[]});
+    }
+    if(method==="POST" && path==="/api/admin/coupons"){
+      await ensureCouponTable(db);
+      const b=await request.json(), code=String(b.code||"").trim().toUpperCase();
+      const percent=Number(b.discount_percent), minimum=Number(b.minimum_order), expires=String(b.expires_on||"").trim();
+      if(!/^[A-Z0-9_-]{3,30}$/.test(code)) return adminJson({success:false,message:"Coupon code must be 3-30 letters, numbers, hyphens or underscores."},400);
+      if(!Number.isInteger(percent)||percent<1||percent>90||!Number.isSafeInteger(minimum)||minimum<0||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(expires)) return adminJson({success:false,message:"Enter a discount from 1-90%, a valid minimum order and expiry date."},400);
+      try { await db.prepare("INSERT INTO coupons(code,discount_percent,minimum_order,expires_on,active) VALUES(?,?,?,?,?)").bind(code,percent,minimum,expires,b.active===false?0:1).run(); }
+      catch(error) { if(String(error?.message||error).toLowerCase().includes("unique")) return adminJson({success:false,message:"This coupon code already exists."},409); throw error; }
+      return adminJson({success:true,message:"Coupon created."},201);
+    }
+    const couponMatch=path.match(/^\/api\/admin\/coupons\/([A-Z0-9_-]{3,30})$/i);
+    if(couponMatch && method==="PUT"){
+      await ensureCouponTable(db);
+      const code=decodeURIComponent(couponMatch[1]).toUpperCase(), b=await request.json();
+      const percent=Number(b.discount_percent), minimum=Number(b.minimum_order), expires=String(b.expires_on||"").trim();
+      if(!Number.isInteger(percent)||percent<1||percent>90||!Number.isSafeInteger(minimum)||minimum<0||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(expires)||![true,false,0,1].includes(b.active)) return adminJson({success:false,message:"Enter valid coupon settings."},400);
+      const r=await db.prepare("UPDATE coupons SET discount_percent=?,minimum_order=?,expires_on=?,active=? WHERE code=?").bind(percent,minimum,expires,b.active===true||b.active===1?1:0,code).run();
+      return adminJson({success:true,changes:r.meta?.changes||0,message:"Coupon updated."});
+    }
     if(method==="GET" && path==="/api/admin/products"){
       await ensureProductSaleColumn(db);
       const r=await db.prepare("SELECT id,name,description,category,materials,price,sale_price,image,stock,active,created_at FROM products ORDER BY created_at DESC").all();
