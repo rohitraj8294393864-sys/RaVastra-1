@@ -69,7 +69,7 @@ function renderMerchandisingSections(){
   const cards=(items,label,metric)=>items.map(p=>`
     <article class="product-card">
       <a class="product-image-link" href="/product.html?id=${encodeURIComponent(p.id)}" aria-label="View ${safe(p.name)} details">
-        <div class="product-image-wrap"><img class="product-image" src="${safe(String(p.image||"").trim().split(/\\s+/)[0])}" alt="${safe(p.name)}" loading="lazy"><span class="product-tag">${label}</span></div>
+        <div class="product-image-wrap"><img class="product-image" src="${safe(String(p.image||"").trim().split(/\s+/)[0])}" alt="${safe(p.name)}" loading="lazy"><span class="product-tag">${label}</span></div>
       </a>
       <div class="product-info">
         <h3 class="product-name"><a href="/product.html?id=${encodeURIComponent(p.id)}">${safe(p.name)}</a></h3>
