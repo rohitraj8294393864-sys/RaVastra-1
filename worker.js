@@ -511,31 +511,47 @@ async function adminRoutes(request,env,url) {
       if(existing.status!==status){
         if(!existing.email){
           emailNotificationError="Customer email was not provided for this older request.";
-        } else if(!env.RESEND_API_KEY){
-          emailNotificationError="RESEND_API_KEY is not configured.";
         } else {
-          try{
-            const emailResponse=await fetch("https://api.resend.com/emails",{
-              method:"POST",
-              headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
-              body:JSON.stringify({
-                from:env.RESEND_FROM_EMAIL || "RaVastra <onboarding@resend.dev>",
-                to:[existing.email],
-                ...(env.ORDER_NOTIFY_EMAIL && env.ORDER_NOTIFY_EMAIL.toLowerCase()!==existing.email.toLowerCase()?{cc:[env.ORDER_NOTIFY_EMAIL]}:{}),
-                subject:"Your RaVastra collection request is now "+status,
-                text:["Namaste "+existing.customer_name+",","","Your RaVastra Give Waste collection request status has been updated.","","Request number: "+existing.request_number,"Previous status: "+(existing.status||"New"),"New status: "+status,"Item: "+existing.material,"Pickup address: "+existing.address,"","For any questions, please contact RaVastra.","Thank you,","RaVastra Team"].join("\n")
-              })
-            });
-            emailNotificationSent=emailResponse.ok;
-            if(!emailResponse.ok){
-              const providerError=await emailResponse.text();
-              emailNotificationError="Email provider returned HTTP "+emailResponse.status;
-              console.error("COLLECTION_STATUS_EMAIL_FAILED",emailResponse.status,providerError);
+          const subject="Your RaVastra collection request is now "+status;
+          const emailText=["Namaste "+existing.customer_name+",","","Your RaVastra Give Waste collection request status has been updated.","","Request number: "+existing.request_number,"Previous status: "+(existing.status||"New"),"New status: "+status,"Item: "+existing.material,"Pickup address: "+existing.address,"","For any questions, please contact RaVastra.","Thank you,","RaVastra Team"].join("\n");
+          if(env.GMAIL_SCRIPT_URL && env.GMAIL_SCRIPT_SECRET){
+            try{
+              const gmailResponse=await fetch(env.GMAIL_SCRIPT_URL,{
+                method:"POST",
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({secret:env.GMAIL_SCRIPT_SECRET,to:existing.email,subject,text:emailText})
+              });
+              const gmailResult=await gmailResponse.json().catch(()=>({success:false,message:"Gmail script returned an unreadable response."}));
+              emailNotificationSent=gmailResponse.ok && gmailResult.success===true;
+              if(!emailNotificationSent) emailNotificationError=gmailResult.message||("Gmail script returned HTTP "+gmailResponse.status);
+            }catch(error){
+              emailNotificationError=error?.message||String(error);
             }
-          }catch(error){
-            emailNotificationError=error?.message||String(error);
-            console.error("COLLECTION_STATUS_EMAIL_FAILED",emailNotificationError);
+          } else if(env.RESEND_API_KEY){
+            try{
+              const emailResponse=await fetch("https://api.resend.com/emails",{
+                method:"POST",
+                headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
+                body:JSON.stringify({
+                  from:env.RESEND_FROM_EMAIL || "RaVastra <onboarding@resend.dev>",
+                  to:[existing.email],
+                  ...(env.ORDER_NOTIFY_EMAIL && env.ORDER_NOTIFY_EMAIL.toLowerCase()!==existing.email.toLowerCase()?{cc:[env.ORDER_NOTIFY_EMAIL]}:{}),
+                  subject,text:emailText
+                })
+              });
+              emailNotificationSent=emailResponse.ok;
+              if(!emailResponse.ok){
+                const providerError=await emailResponse.text();
+                emailNotificationError="Email provider returned HTTP "+emailResponse.status;
+                console.error("COLLECTION_STATUS_EMAIL_FAILED",emailResponse.status,providerError);
+              }
+            }catch(error){
+              emailNotificationError=error?.message||String(error);
+            }
+          } else {
+            emailNotificationError="Set GMAIL_SCRIPT_URL and GMAIL_SCRIPT_SECRET in Cloudflare.";
           }
+          if(emailNotificationError) console.error("COLLECTION_STATUS_EMAIL_FAILED",emailNotificationError);
         }
       }
       return adminJson({success:true,message:"Collection request status updated.",changes:r.meta.changes,emailNotificationSent,emailNotificationError});
