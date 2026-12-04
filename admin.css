@@ -16,3 +16,6 @@
 
 /* Coupon management */
 #couponsSection .product-form{max-width:850px}#couponList table{min-width:650px}
+
+/* Admin sales analytics */
+.analytics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 24px}.analytics-card{border:1px solid #e2e8df;border-radius:9px;background:#f8faf6;padding:17px;display:flex;flex-direction:column;gap:7px}.analytics-card span{font-size:12px;color:#68756c}.analytics-card strong{font:26px Georgia;color:#173d32}.analytics-columns{display:grid;grid-template-columns:1fr 1fr;gap:22px}.analytics-columns h3{font:20px Georgia;color:#173d32;margin:10px 0}.analytics-columns table{min-width:0}.analytics-columns th,.analytics-columns td{padding:9px 7px;font-size:12px}@media(max-width:760px){.analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-columns{grid-template-columns:1fr}}@media(max-width:420px){.analytics-card{padding:12px}.analytics-card strong{font-size:21px}}
