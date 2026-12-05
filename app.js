@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 const customerSessionKey="ravastra-customer-session";
 async function syncCustomerHeader(){
  const link=$("accountHeaderLink"),logout=$("headerLogout");if(!link||!logout)return;
- const token=sessionStorage.getItem(customerSessionKey)||"";
+ const token=localStorage.getItem(customerSessionKey)||sessionStorage.getItem(customerSessionKey)||"";
  if(!token){link.querySelector("small").textContent="Login";logout.hidden=true;return;}
  try{
   const response=await fetch(API+"/loyalty/balance",{headers:{Authorization:"Bearer "+token}});
@@ -17,7 +17,7 @@ async function syncCustomerHeader(){
   link.title=data.email||"My Account";
   logout.hidden=false;
  }catch{
-  sessionStorage.removeItem(customerSessionKey);
+  localStorage.removeItem(customerSessionKey);sessionStorage.removeItem(customerSessionKey);
   link.querySelector("small").textContent="Login";link.removeAttribute("title");logout.hidden=true;
  }
 }
@@ -362,7 +362,7 @@ function showCheckout(){
   document.body.classList.add("no-scroll");
   // Fill checkout details from the signed-in customer profile, when available.
   (async()=>{
-    const savedToken=sessionStorage.getItem(customerSessionKey)||"";
+    const savedToken=localStorage.getItem(customerSessionKey)||sessionStorage.getItem(customerSessionKey)||"";
     if(!savedToken)return;
     try{
       const response=await fetch(API+"/customer/account",{headers:{Authorization:"Bearer "+savedToken}});
