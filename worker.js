@@ -606,7 +606,13 @@ async function getOrCreateReferralCode(db,email) {
 }
 async function getLoyaltySession(db, token) {
   if(!token) return null;
-  return await db.prepare("SELECT email FROM loyalty_sessions WHERE token_hash=? AND expires_at > CURRENT_TIMESTAMP").bind(await sha256(token)).first();
+  const tokenHash=await sha256(token);
+  const session=await db.prepare("SELECT email FROM loyalty_sessions WHERE token_hash=? AND expires_at > CURRENT_TIMESTAMP").bind(tokenHash).first();
+  if(!session) return null;
+  // Keep customers signed in for 30 days, extending the session while it is actively used.
+  const renewedExpiry=new Date(Date.now()+30*24*60*60*1000).toISOString().replace("T"," ").slice(0,19);
+  await db.prepare("UPDATE loyalty_sessions SET expires_at=? WHERE token_hash=?").bind(renewedExpiry,tokenHash).run();
+  return session;
 }
 async function getLoyaltyBalance(db,email) {
   const row=await db.prepare("SELECT COALESCE(SUM(points),0) AS balance FROM loyalty_ledger WHERE email=?").bind(email).first();
