@@ -568,3 +568,12 @@ body.no-scroll { overflow: hidden; }
   }
   .collection-section.section-wrap{margin-left:3%;margin-right:3%;padding:24px 5%;border-radius:14px}
 }
+
+
+/* Separate Temple and Home collection guide cards */
+.collection-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0 12px}
+.collection-guide-card{padding:16px;border:1px solid #e5d4bd;border-left:4px solid #c69a55;border-radius:10px;background:#fffdf8}
+.collection-guide-card h3{margin:0 0 8px;color:#781b2b;font:700 15px var(--sans)}
+.collection-guide-card p{margin:0;color:#68534d;font-size:12px;line-height:1.7}
+.collection-guide-note{font-size:11px!important;color:#806c67!important;line-height:1.7}
+@media(max-width:680px){.collection-guide-grid{grid-template-columns:1fr}.collection-guide-card{padding:13px}}
