@@ -846,6 +846,7 @@ async function adminRoutes(request,env,url) {
       return adminJson({success:true,message:"Return request updated."});
     }
     if(method==="GET" && path==="/api/admin/orders"){
+      await ensureOrderCancellationTable(db);
       await ensureOrderUpdateColumns(db);
       const r=await db.prepare("SELECT o.*, (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS item_count, (SELECT reason FROM order_cancellations c WHERE c.order_id=o.id LIMIT 1) AS cancellation_reason FROM orders o ORDER BY o.created_at DESC LIMIT 200").all();
       return adminJson({success:true,orders:r.results||[]});
@@ -1104,6 +1105,7 @@ export default {
       }
 
       if (request.method === "GET" && path === "/api/customer/orders") {
+        await ensureOrderCancellationTable(env.DB);
         await ensureLoyaltyTables(env.DB);
         await ensureOrderUpdateColumns(env.DB);
         const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
