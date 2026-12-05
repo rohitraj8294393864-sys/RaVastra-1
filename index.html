@@ -43,7 +43,6 @@
       <a href="#home">⌂ &nbsp;Home</a>
       <button type="button" class="category-chip" data-category="All">▦ &nbsp;Shop All</button>
       <a class="nav-my-orders" href="#myAccountOrders">♙ &nbsp;My Account</a>
-      <a href="/track.html">🔎 &nbsp;Track Request</a>
       <a href="/catalogue.html">♻ &nbsp;Recycled Catalogue</a>
       <a href="/memories.html">📸 &nbsp;Memories &amp; Photography</a>
       <button type="button" class="category-chip" data-category="Statues & Idols">♙ &nbsp;Idols</button>
@@ -152,9 +151,14 @@
         <p id="collectionMessage" class="form-message" aria-live="polite"></p>
       </form>
       <div class="collection-track-card" style="max-width:680px;margin:28px auto 0;padding:22px;background:#fff;border:1px solid #dce8db;border-radius:14px">
-        <h3 style="color:#173d32;margin:0 0 8px">🔎 Track Any RaVastra Request</h3>
-        <p style="font-size:13px;color:#657066;line-height:1.6">Orders, Give Waste collection aur Photography / Memories requests ka status ek hi jagah check karein.</p>
-        <a class="primary-button" href="/track.html" style="display:inline-block;text-decoration:none">Open Request Tracking ↗</a>
+        <h3 style="color:#173d32;margin:0 0 8px">🔎 Track Your Give Waste Request</h3>
+        <p style="font-size:13px;color:#657066;line-height:1.6">Apna request ID aur wahi mobile number enter karein jo request submit karte waqt diya tha.</p>
+        <form id="collectionTrackForm" class="collection-form">
+          <label>Request ID<input name="requestNumber" required maxlength="20" placeholder="e.g. RC1760000000000"></label>
+          <label>Registered mobile number<input name="phone" required type="tel" inputmode="tel" placeholder="10-digit mobile number"></label>
+          <button class="primary-button" type="submit">Track Collection Request ↗</button>
+          <p id="collectionTrackMessage" class="form-message" aria-live="polite"></p>
+        </form>
       </div>
     </section>
 
@@ -191,8 +195,13 @@
     </section>
 
     <section class="order-track-section section-wrap" id="trackOrder">
-      <div class="section-heading"><div><p class="eyebrow">REQUEST UPDATES</p><h2>Track Your Request</h2></div><p>Track your order, Give Waste collection or Photography request from one place.</p></div>
-      <a class="primary-button" href="/track.html" style="display:inline-block;text-decoration:none">Open Request Tracking ↗</a>
+      <div class="section-heading"><div><p class="eyebrow">YOUR RAVASTRA PURCHASE</p><h2>Track your order</h2></div><p>Enter your order number and the mobile number used at checkout.</p></div>
+      <form id="trackOrderForm" class="track-order-form">
+        <label>Order number<input name="orderNumber" required placeholder="e.g. RV123456789"></label>
+        <label>Mobile number<input name="phone" required type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile number"></label>
+        <button class="primary-button" type="submit">Track order ↗</button>
+      </form>
+      <div id="trackOrderResult" class="track-order-result" aria-live="polite"></div>
     </section>
   </main>
 
