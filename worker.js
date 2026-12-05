@@ -1068,8 +1068,8 @@ export default {
         if(!/^RVH[A-Z0-9]{6,12}$/.test(ticketNumber)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
           return json({success:false,message:"Enter a valid ticket number and email address."},400);
         }
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS support_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_number TEXT NOT NULL UNIQUE, customer_name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, order_number TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
-        const ticket=await env.DB.prepare("SELECT ticket_number,topic,status,created_at,admin_reply,admin_reply_at FROM support_requests WHERE ticket_number=? AND lower(email)=?").bind(ticketNumber,email).first();
+        await ensureSupportRequestsTable(env.DB);
+        const ticket=await env.DB.prepare("SELECT ticket_number,topic,status,created_at,admin_reply,admin_reply_at,custom_price,production_note FROM support_requests WHERE ticket_number=? AND lower(email)=?").bind(ticketNumber,email).first();
         if(!ticket) return json({success:false,message:"Ticket not found. Please check the ticket number and email address."},404);
         return json({success:true,ticket});
       }
