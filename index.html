@@ -125,7 +125,11 @@
         <label>Collection category<select name="material" required><option value="">Choose collection category</option><optgroup label="Temple Collection"><option>Temple collection - flowers / garlands</option><option>Temple collection - tulsi / natural leaves</option><option>Temple collection - coconut shells</option><option>Temple collection - unpainted clay diyas</option></optgroup><optgroup label="Home Collection"><option>Home collection - old / damaged photos or frames</option><option>Home collection - old / broken idols or statues</option><option>Home collection - clothes / fabric</option><option>Home collection - paper / cardboard</option><option>Home collection - plastic / metal / wood</option><option>Home collection - glass / reusable home décor</option><option>Home collection - other reusable items</option></optgroup></select></label>
         <label>Approximate quantity<input name="quantity" maxlength="80" placeholder="e.g. 5 kg, 2 bags, 3 items"></label>
         <label class="collection-wide">Item details<textarea name="description" rows="3" maxlength="500" placeholder="Tell us what the item is and its condition"></textarea></label>
-        <label class="collection-wide">Upload item photo (optional)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WEBP · Maximum 2.5 MB</small></label>
+        <label class="collection-wide">Upload item photo (optional)<input id="collectionPhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WEBP · Maximum 2.5 MB</small></label>
+        <div id="collectionPhotoPreview" class="collection-photo-preview collection-wide" hidden>
+          <img id="collectionPhotoPreviewImage" alt="Selected collection item preview">
+          <div><strong>Photo preview</strong><small id="collectionPhotoName"></small><button id="removeCollectionPhoto" type="button">Remove photo</button></div>
+        </div>
         <label class="collection-wide">Pickup address<textarea name="address" required rows="3" placeholder="Enter your area and full address"></textarea></label>
         <button class="primary-button" type="submit">Send collection request ↗</button>
         <p id="collectionMessage" class="form-message" aria-live="polite"></p>
