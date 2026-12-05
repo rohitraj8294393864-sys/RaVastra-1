@@ -1,157 +1,38 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#781b2b">
-  <meta name="description" content="Explore RaVastra's recycled and upcycled product catalogue, including products made from temple flower waste.">
-  <title>Recycled Products Catalogue | RaVastra</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css">
-  <style>
-    .catalogue-page{max-width:1240px;margin:auto;padding:34px 5% 76px}
-    .catalogue-hero{background:linear-gradient(110deg,#f7e6dc,#fff8f0);padding:46px 7%;text-align:center;border-radius:16px;margin-bottom:36px}
-    .catalogue-hero .eyebrow{color:#8c4b37;font-weight:700;letter-spacing:.14em;font-size:11px}
-    .catalogue-hero h1{font:600 clamp(34px,5vw,54px)/1.1 var(--serif);color:#781b2b;margin:10px 0}
-    .catalogue-hero p{max-width:700px;margin:0 auto;color:#68534d;line-height:1.8;font-size:14px}
-    .catalogue-back{display:inline-block;margin-bottom:22px;color:#781b2b;font-size:13px;font-weight:700}
-    .catalogue-section{margin:38px 0}
-    .catalogue-section-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:18px}
-    .catalogue-section-heading h2{font:600 clamp(24px,3vw,32px) var(--serif);color:#781b2b;margin:0}
-    .catalogue-section-heading p{font-size:12px;color:#806c67;margin:5px 0 0}
-    .catalogue-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
-    .catalogue-item{border:1px solid #eee5e1;border-radius:12px;overflow:hidden;background:white;box-shadow:0 3px 12px #35130e0c}
-    .catalogue-item img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:#f6eee7}
-    .catalogue-item-copy{padding:13px}
-    .catalogue-item-copy h3{font:600 16px var(--sans);margin:0 0 6px;color:#302522}
-    .catalogue-item-copy p{font-size:12px;line-height:1.6;color:#806c67;margin:0 0 10px;min-height:38px}
-    .catalogue-status{display:inline-block;border-radius:20px;background:#fff1d8;color:#79531b;padding:6px 10px;font-size:10px;font-weight:700}
-    .temple-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-    .temple-guide-card{padding:20px;border:1px solid #e9ded8;border-radius:12px;background:#fff}
-    .temple-guide-card h3{font:600 18px var(--sans);color:#781b2b;margin:0 0 10px}
-    .temple-guide-card ul{margin:0;padding-left:19px;color:#68534d;font-size:13px;line-height:1.9}
-    .temple-guide-avoid{background:#fffaf6}
-    .temple-guide-note{font-size:12px;line-height:1.7;color:#806c67;margin:14px 2px 0}
-    .catalogue-cta{margin-top:42px;padding:28px;background:#fff8f0;border:1px solid #f0dfd5;border-radius:14px;text-align:center}
-    .catalogue-cta h2{font:600 27px var(--serif);color:#781b2b;margin:0 0 8px}
-    .catalogue-cta p{font-size:13px;color:#806c67;line-height:1.7}
-    .catalogue-cta a{display:inline-block;background:#861e34;color:#fff;padding:12px 22px;border-radius:24px;font-size:12px;font-weight:700;margin-top:8px}
-    @media(max-width:900px){.catalogue-items{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:600px){.temple-guide-grid{grid-template-columns:1fr}.catalogue-page{padding:22px 4% 52px}.catalogue-hero{padding:32px 6%}.catalogue-items{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.catalogue-item-copy{padding:10px}.catalogue-item-copy h3{font-size:13px}.catalogue-item-copy p{font-size:11px;min-height:52px}.catalogue-section-heading{display:block}}
-  </style>
-</head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173d32">
+<meta name="description" content="RaVastra recycled clocks, idols, living planters, personalised photo frames and temple flower incense products.">
+<title>RaVastra | Recycled & Personalised Catalogue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css">
+<style>
+.catalogue-page{max-width:1240px;margin:auto;padding:30px 5% 76px}.catalogue-hero{background:linear-gradient(110deg,#edf2e9,#fff8ef);padding:48px 7%;text-align:center;border-radius:16px;margin-bottom:34px}.catalogue-hero .eyebrow{color:#7b7048;font-weight:700;letter-spacing:.14em;font-size:11px}.catalogue-hero h1{font:600 clamp(34px,5vw,54px)/1.1 var(--serif);color:#173d32;margin:10px 0}.catalogue-hero p{max-width:760px;margin:0 auto;color:#5e6960;line-height:1.8;font-size:14px}.catalogue-back{display:inline-block;margin-bottom:20px;color:#173d32;font-size:13px;font-weight:700}.catalogue-section{margin:42px 0}.catalogue-section-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:18px}.catalogue-section-heading h2{font:600 clamp(24px,3vw,32px) var(--serif);color:#173d32;margin:0}.catalogue-section-heading p{font-size:12px;color:#68756c;margin:5px 0 0}.catalogue-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}.catalogue-item{border:1px solid #e5eae3;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 3px 12px #173d320b}.catalogue-item img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:#f1f2eb}.catalogue-item-copy{padding:13px}.catalogue-item-copy h3{font:600 16px var(--sans);margin:0 0 6px;color:#26352c}.catalogue-item-copy p{font-size:12px;line-height:1.6;color:#68756c;margin:0 0 10px;min-height:40px}.catalogue-status{display:inline-block;border-radius:20px;background:#eef5eb;color:#315d3e;padding:6px 10px;font-size:10px;font-weight:700}.catalogue-status.request{background:#fff1d8;color:#79531b}.service-banner{display:grid;grid-template-columns:1.2fr .8fr;gap:24px;align-items:center;padding:28px;background:#f5f2e8;border-radius:14px}.service-banner h2{font:600 29px var(--serif);color:#173d32;margin:0 0 8px}.service-banner p{font-size:13px;line-height:1.7;color:#5e6960}.service-banner a,.catalogue-cta a{display:inline-block;background:#173d32;color:#fff;padding:12px 21px;border-radius:24px;font-size:12px;font-weight:700;margin-top:8px}.service-banner img{width:100%;height:230px;object-fit:cover;border-radius:10px}.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.guide-card{padding:20px;border:1px solid #e5eae3;border-radius:12px;background:white}.guide-card h3{font:600 18px var(--sans);color:#173d32;margin:0 0 10px}.guide-card ul{margin:0;padding-left:19px;color:#5e6960;font-size:13px;line-height:1.9}.catalogue-note{font-size:12px;line-height:1.7;color:#68756c;margin:14px 2px}.catalogue-cta{margin-top:40px;padding:28px;background:#f5f2e8;border:1px solid #e6e5d9;border-radius:14px;text-align:center}.catalogue-cta h2{font:600 27px var(--serif);color:#173d32;margin:0 0 8px}.catalogue-cta p{font-size:13px;color:#68756c;line-height:1.7}
+@media(max-width:900px){.catalogue-items{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.catalogue-page{padding:20px 4% 52px}.catalogue-hero{padding:32px 6%}.catalogue-items{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.catalogue-item-copy{padding:10px}.catalogue-item-copy h3{font-size:13px}.catalogue-item-copy p{font-size:11px;min-height:58px}.catalogue-section-heading{display:block}.guide-grid,.service-banner{grid-template-columns:1fr}.service-banner img{height:190px}}
+</style></head>
 <body>
-  <header class="premium-header">
-    <div class="premium-header-top">
-      <a class="premium-brand" href="/"><span class="lotus-mark">❀</span><span class="premium-brand-copy">RaVastra<small>Tradition • Art • Elegance</small></span></a>
-      <div></div>
-      <div class="header-actions"><a class="header-action" href="/"><span>⌂</span><small>Home</small></a><a class="header-action" href="/#collection"><span>♻</span><small>Give Waste</small></a></div>
-    </div>
-    <nav class="premium-nav"><a href="/">⌂ &nbsp;Home</a><a href="/#shop">Shop Products</a><a href="/#collection">Give Waste</a><a href="/catalogue.html">Recycled Catalogue</a></nav>
-  </header>
-  <main class="catalogue-page">
-    <a class="catalogue-back" href="/">← Back to RaVastra home</a>
-    <section class="catalogue-hero">
-      <p class="eyebrow">REIMAGINE • RECREATE • REUSE</p>
-      <h1>Recycled Products Catalogue</h1>
-      <p>Discover ideas for giving discarded materials a useful second life. Our catalogue includes handmade concepts using temple flowers, old fabrics, paper, plastic, wood and glass. Products will become orderable as they are made and listed in our shop.</p>
-    </section>
-
-    <section class="catalogue-section" id="temple-waste">
-      <div class="catalogue-section-heading"><div><h2>Temple Waste Products</h2><p>Respectfully collected flowers, garlands and other suitable pooja materials.</p></div></div>
-      <div class="catalogue-items">
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&w=700&q=80" alt="Incense sticks"><div class="catalogue-item-copy"><h3>Natural Incense Sticks</h3><p>Incense concepts made using properly dried and processed flower waste.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&fit=crop&w=700&q=80" alt="Natural dhoop and fragrance products"><div class="catalogue-item-copy"><h3>Dhoop Cones</h3><p>Carefully prepared dhoop using suitable dried floral material.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1455390582262-044c626a3072?auto=format&fit=crop&w=700&q=80" alt="Handmade paper and notebook"><div class="catalogue-item-copy"><h3>Flower Handmade Paper</h3><p>Decorative paper and stationery featuring reclaimed flower fibres or petals.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&w=700&q=80" alt="Dried flowers in decorative bowl"><div class="catalogue-item-copy"><h3>Natural Potpourri</h3><p>Dried floral décor for fragrance and decoration, subject to safe processing.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=700&q=80" alt="Compost and plants"><div class="catalogue-item-copy"><h3>Flower Compost</h3><p>Compost made from suitable untreated flowers and leaves.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=700&q=80" alt="Handmade craft materials"><div class="catalogue-item-copy"><h3>Floral Craft & Décor</h3><p>Small decorative crafts made from clean, dried and sorted floral material.</p><span class="catalogue-status">Coming Soon</span></div></article>
-      </div>
-    </section>
-
-    <section class="catalogue-section" id="fabric">
-      <div class="catalogue-section-heading"><div><h2>Old Clothes & Fabric</h2><p>Giving usable textiles a fresh purpose.</p></div></div>
-      <div class="catalogue-items">
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=700&q=80" alt="Reusable fabric tote bag"><div class="catalogue-item-copy"><h3>Recycled Fabric Tote Bags</h3><p>Reusable carry bags made from suitable reclaimed fabric.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=700&q=80" alt="Decorative cushion cover"><div class="catalogue-item-copy"><h3>Cushion Covers</h3><p>Fresh home accents stitched from old clothes and textiles.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=80" alt="Textile rug in home"><div class="catalogue-item-copy"><h3>Handmade Rugs & Mats</h3><p>Useful floor coverings made by reusing fabric strips.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=700&q=80" alt="Small fabric pouch"><div class="catalogue-item-copy"><h3>Utility Pouches</h3><p>Small organisers made from leftover fabric pieces.</p><span class="catalogue-status">Coming Soon</span></div></article>
-      </div>
-    </section>
-
-    <section class="catalogue-section" id="paper">
-      <div class="catalogue-section-heading"><div><h2>Paper & Cardboard</h2><p>Reusing clean paper and cardboard materials.</p></div></div>
-      <div class="catalogue-items">
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=700&q=80" alt="Notebook"><div class="catalogue-item-copy"><h3>Recycled Notebooks</h3><p>Notebooks made using recycled paper where available.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=700&q=80" alt="Decorative storage boxes"><div class="catalogue-item-copy"><h3>Storage & Gift Boxes</h3><p>Useful boxes made from clean, sturdy cardboard.</p><span class="catalogue-status">Coming Soon</span></div></article>
-      </div>
-    </section>
-
-    <section class="catalogue-section" id="plastic">
-      <div class="catalogue-section-heading"><div><h2>Plastic & Packaging</h2><p>Selected clean materials transformed into durable everyday items.</p></div></div>
-      <div class="catalogue-items">
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=700&q=80" alt="Decorative planter"><div class="catalogue-item-copy"><h3>Recycled Planters</h3><p>Planters made from suitable cleaned and repurposed containers.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&w=700&q=80" alt="Storage basket"><div class="catalogue-item-copy"><h3>Storage Baskets</h3><p>Organisers created from reusable and suitable materials.</p><span class="catalogue-status">Coming Soon</span></div></article>
-      </div>
-    </section>
-
-    <section class="catalogue-section" id="wood-glass">
-      <div class="catalogue-section-heading"><div><h2>Wood, Glass & Old Items</h2><p>Restoring, repairing and creatively reusing household materials.</p></div></div>
-      <div class="catalogue-items">
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=700&q=80" alt="Decorative lamp"><div class="catalogue-item-copy"><h3>Bottle Lamps & Vases</h3><p>Decorative objects made from suitable glass bottles and jars.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=700&q=80" alt="Wooden photo frame"><div class="catalogue-item-copy"><h3>Reclaimed Wood Frames</h3><p>Photo frames and décor made from usable reclaimed wood.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=700&q=80" alt="Decorative wall art"><div class="catalogue-item-copy"><h3>Mosaic Wall Art</h3><p>Art created from safe, carefully finished broken ceramic pieces.</p><span class="catalogue-status">Coming Soon</span></div></article>
-        <article class="catalogue-item"><img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=700&q=80" alt="Restored home furniture"><div class="catalogue-item-copy"><h3>Restored Home Décor</h3><p>Old usable objects refreshed through repair and creative finishing.</p><span class="catalogue-status">Coming Soon</span></div></article>
-      </div>
-    </section>
-
-    <section class="catalogue-section" id="temple-waste-guide">
-      <div class="catalogue-section-heading"><div><h2>Temple & Home Collection Guide</h2><p>RaVastra welcomes suitable reusable and recyclable materials from temples and households. Please sort items by source and material so our team can assess them for responsible reuse, recycling or upcycling.</p></div></div>
-      <div class="temple-guide-grid">
-        <article class="temple-guide-card">
-          <h3>🛕 Temple Collection</h3>
-          <p class="temple-guide-note">Natural offerings and suitable pooja-related materials collected separately from non-recyclable waste.</p>
-          <ul>
-            <li>Used flowers and garlands, without plastic wrapping</li>
-            <li>Tulsi leaves and other natural leaves</li>
-            <li>Coconut shells and husks</li>
-            <li>Unpainted clay diyas</li>
-            <li>Other clean, natural floral offerings</li>
-          </ul>
-        </article>
-        <article class="temple-guide-card">
-          <h3>🏠 Home Collection</h3>
-          <p class="temple-guide-note">Give household items a second life through repair, reuse, creative upcycling or suitable recycling.</p>
-          <ul>
-            <li>Old or damaged framed photos and picture frames</li>
-            <li>Old or broken idols and statues (please pack pieces safely)</li>
-            <li>Old clothes and reusable fabric, excluding pooja clothes</li>
-            <li>Paper, cardboard, plastic, metal and wood items</li>
-            <li>Glass jars, bottles and other reusable home décor</li>
-          </ul>
-        </article>
-      </div>
-      <article class="temple-guide-card temple-guide-avoid" style="margin-top:16px">
-        <h3>Preparation & Safe Separation</h3>
-        <ul>
-          <li>Keep temple flowers, leaves, coconut shells and household items in separate bags or boxes.</li>
-          <li>Remove plastic bags, foil, glitter, synthetic threads and other non-natural decorations from temple offerings.</li>
-          <li>Wrap broken photo frames, idols, statues or glass securely; do not submit loose sharp pieces.</li>
-          <li>Please do not include wet, contaminated or hazardous materials.</li>
-        </ul>
-      </article>
-      <p class="temple-guide-note">Collection is subject to material condition, safe handling and service availability in your area. Submit a request with an approximate quantity and clear photos; the RaVastra team will review it and confirm whether collection can be arranged.</p>
-    </section>
-
-    <section class="catalogue-cta">
-      <h2>Have materials to give a second life?</h2>
-      <p>Send RaVastra a collection request. Share the material type, quantity and a photo so our team can review it.</p>
-      <a href="/#collection">Give Waste / Submit Collection Request ↗</a>
-    </section>
-  </main>
-  <footer class="site-footer"><div class="footer-bottom"><span>© <span id="year"></span> RaVastra.</span><span><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms &amp; Conditions</a></span><span>Reimagine • Recreate • Reuse</span></div></footer>
-  <script>document.getElementById("year").textContent=new Date().getFullYear();</script>
-</body>
-</html>
+<header class="premium-header"><div class="premium-header-top"><a class="premium-brand" href="/"><span class="lotus-mark">❀</span><span class="premium-brand-copy">RaVastra<small>Tradition • Art • Elegance</small></span></a><div></div><div class="header-actions"><a class="header-action" href="/"><span>⌂</span><small>Home</small></a><a class="header-action" href="/#collection"><span>♻</span><small>Give Waste</small></a></div></div><nav class="premium-nav"><a href="/">⌂ &nbsp;Home</a><a href="/#shop">Shop Products</a><a href="/memories.html">Memories & Photography</a><a href="/#collection">Give Waste</a><a href="/catalogue.html">Recycled Catalogue</a></nav></header>
+<main class="catalogue-page"><a class="catalogue-back" href="/">← Back to RaVastra home</a>
+<section class="catalogue-hero"><p class="eyebrow">FROM WASTE TO WONDER</p><h1>RaVastra Recycled Catalogue</h1><p>Thoughtful décor, living planters and meaningful keepsakes made by reimagining suitable discarded materials. Explore our product directions and send an enquiry for custom creations.</p></section>
+<section class="catalogue-section" id="home-decor"><div class="catalogue-section-heading"><div><h2>Recycled Home Décor & Art</h2><p>Statement pieces for homes, workspaces and thoughtful gifting.</p></div></div><div class="catalogue-items">
+<article class="catalogue-item"><img src="https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=700&q=80" alt="Decorative wall clock"><div class="catalogue-item-copy"><h3>Recycled Clock Designs</h3><p>Decorative wall clocks created with reclaimed and repurposed materials.</p><span class="catalogue-status">Product development</span></div></article>
+<article class="catalogue-item"><img src="https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=700&q=80" alt="Decorative art statue"><div class="catalogue-item-copy"><h3>Statues & Idols</h3><p>Artistic decorative and spiritual pieces made with suitable recycled materials.</p><span class="catalogue-status">Product development</span></div></article>
+<article class="catalogue-item"><img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=80" alt="Decorative photo frame"><div class="catalogue-item-copy"><h3>Photo Frame Art</h3><p>Hand-finished frames for family portraits, celebrations and keepsakes.</p><span class="catalogue-status request">Custom enquiries</span></div></article>
+<article class="catalogue-item"><img src="https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=700&q=80" alt="Handmade decorative craft"><div class="catalogue-item-copy"><h3>Decorative Art Pieces</h3><p>Small-batch handmade décor using reclaimed and upcycled materials.</p><span class="catalogue-status">Product development</span></div></article>
+</div></section>
+<section class="catalogue-section" id="living-planters"><div class="catalogue-section-heading"><div><h2>Living Planters & Green Gifts</h2><p>Decorative recycled pots paired with real living plants.</p></div></div><div class="catalogue-items">
+<article class="catalogue-item"><img src="https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=700&q=80" alt="Indoor plant in pot"><div class="catalogue-item-copy"><h3>Recycled Gamla & Planters</h3><p>Useful, decorative planters made from selected reclaimed materials.</p><span class="catalogue-status">Product development</span></div></article>
+<article class="catalogue-item"><img src="https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=700&q=80" alt="Live green plant"><div class="catalogue-item-copy"><h3>Planter + Live Plant Combos</h3><p>Ready-to-gift combinations with a planter and a living plant.</p><span class="catalogue-status request">Custom enquiries</span></div></article>
+</div></section>
+<section class="catalogue-section" id="temple-flower"><div class="catalogue-section-heading"><div><h2>Temple Flower Reuse</h2><p>Suitable used flowers and natural offerings, separately collected and carefully processed.</p></div></div><div class="catalogue-items">
+<article class="catalogue-item"><img src="https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&w=700&q=80" alt="Incense sticks"><div class="catalogue-item-copy"><h3>Flower-based Incense Sticks</h3><p>Incense concepts made from dried and appropriately processed temple flowers.</p><span class="catalogue-status">Product development</span></div></article>
+<article class="catalogue-item"><img src="https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&fit=crop&w=700&q=80" alt="Natural fragrance bottles"><div class="catalogue-item-copy"><h3>Floral Fragrance & Perfumes</h3><p>Fragrance concepts inspired by floral offerings; formulation and safety testing required.</p><span class="catalogue-status">Research & development</span></div></article>
+</div><p class="catalogue-note">Temple flowers will be sorted, checked and dried before processing. Only suitable material will be used. Fragrance and incense products will be offered only after product quality and applicable safety requirements are checked.</p></section>
+<section class="catalogue-section" id="personalised"><div class="catalogue-section-heading"><div><h2>Personalised Memories</h2><p>Turn family photographs and special occasions into keepsakes.</p></div></div><div class="catalogue-items">
+<article class="catalogue-item"><img src="https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=700&q=80" alt="Family photo frame"><div class="catalogue-item-copy"><h3>Custom Family Photo Frames</h3><p>Personalised frames made to order using customer-selected photographs.</p><span class="catalogue-status request">Custom enquiries</span></div></article>
+<article class="catalogue-item"><img src="https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=700&q=80" alt="Photo memory diary"><div class="catalogue-item-copy"><h3>Photo Memory Diaries</h3><p>Custom diaries and albums for family moments, travel and celebrations.</p><span class="catalogue-status request">Custom enquiries</span></div></article>
+</div><div class="catalogue-cta"><h2>Make your memories last</h2><p>Request a personalised frame, memory diary or photography session.</p><a href="/memories.html">Explore Memories & Photography ↗</a></div></section>
+<section class="catalogue-section" id="collection-guide"><div class="catalogue-section-heading"><div><h2>What RaVastra Can Collect</h2><p>Collection is reviewed first for suitability, condition and service availability.</p></div></div><div class="guide-grid"><article class="guide-card"><h3>🛕 Temple Collection</h3><ul><li>Used flowers and garlands without plastic wrapping</li><li>Tulsi and other natural leaves</li><li>Coconut shells and husks</li><li>Unpainted clay diyas</li></ul></article><article class="guide-card"><h3>🏠 Home Collection</h3><ul><li>Old or damaged photo frames</li><li>Old or broken idols and statues, safely packed</li><li>Old clothes and reusable fabric</li><li>Paper, cardboard, selected plastic, metal, wood and glass</li></ul></article></div><p class="catalogue-note">Keep temple offerings separate from household materials. Remove plastic, foil, glitter and synthetic decorations. Do not submit wet, contaminated or hazardous materials. Collection requests are confirmed only after team review.</p></section>
+<section class="catalogue-cta"><h2>Have materials to give a second life?</h2><p>Share the material, approximate quantity and pickup address with RaVastra.</p><a href="/#collection">Give Waste / Submit Collection Request ↗</a></section>
+</main><footer class="site-footer"><div class="footer-bottom"><span>© <span id="year"></span> RaVastra.</span><span><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms &amp; Conditions</a></span><span>From Waste to Wonder</span></div></footer><script>document.getElementById("year").textContent=new Date().getFullYear();</script>
+</body></html>
