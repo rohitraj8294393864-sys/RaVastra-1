@@ -679,6 +679,19 @@ async function adminRoutes(request,env,url) {
       return adminJson({success:true},200,{"Set-Cookie":"rv_admin=; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=0"});
     }
     if(method==="GET" && path==="/api/admin/me") return adminJson({success:true,username:admin.username});
+    if(method==="GET" && path==="/api/admin/upi-settings"){
+      await db.prepare("CREATE TABLE IF NOT EXISTS store_payment_settings (id INTEGER PRIMARY KEY CHECK(id=1), upi_id TEXT NOT NULL DEFAULT '', payee_name TEXT NOT NULL DEFAULT 'RaVastra')").run();
+      const settings=await db.prepare("SELECT upi_id,payee_name FROM store_payment_settings WHERE id=1").first();
+      return adminJson({success:true,settings:settings||{upi_id:"",payee_name:"RaVastra"}});
+    }
+    if(method==="PUT" && path==="/api/admin/upi-settings"){
+      await db.prepare("CREATE TABLE IF NOT EXISTS store_payment_settings (id INTEGER PRIMARY KEY CHECK(id=1), upi_id TEXT NOT NULL DEFAULT '', payee_name TEXT NOT NULL DEFAULT 'RaVastra')").run();
+      const b=await request.json(), upiId=String(b.upiId||"").trim().toLowerCase(), payeeName=String(b.payeeName||"RaVastra").trim().slice(0,80);
+      if(upiId && !/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9.-]{2,64}$/.test(upiId)) return adminJson({success:false,message:"Enter a valid UPI ID, for example name@bank."},400);
+      if(!payeeName) return adminJson({success:false,message:"Enter the payee name."},400);
+      await db.prepare("INSERT INTO store_payment_settings(id,upi_id,payee_name) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET upi_id=excluded.upi_id,payee_name=excluded.payee_name").bind(upiId,payeeName).run();
+      return adminJson({success:true,message:"UPI settings saved."});
+    }
     if(method==="GET" && path==="/api/admin/coupons"){
       await ensureCouponTable(db);
       const r=await db.prepare("SELECT code,discount_percent,minimum_order,expires_on,active,usage_limit,used_count FROM coupons ORDER BY code").all();
