@@ -523,7 +523,7 @@ async function homeAccountSendOtp(){
 }
 async function homeAccountVerify(){
  const email=$("homeAccountEmail").value.trim().toLowerCase(),otp=$("homeAccountOtp").value.trim(),message=$("homeAccountMessage"),button=$("homeAccountVerifyOtp");
- if(!email||!/^\\d{6}$/.test(otp)){message.textContent="Enter your email and the 6-digit OTP.";return;}
+ if(!email||!/^\d{6}$/.test(otp)){message.textContent="Enter your email and the 6-digit OTP.";return;}
  button.disabled=true;button.textContent="Verifying...";
  try{const response=await fetch(API+"/loyalty/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,otp})});const data=await response.json();if(!response.ok)throw new Error(data.message||"Verification failed.");localStorage.setItem(homeAccountTokenKey,data.token);sessionStorage.removeItem(homeAccountTokenKey);await homeAccountLoad(data.token);}
  catch(error){message.textContent=error.message||"Verification failed.";}finally{button.disabled=false;button.textContent="Verify & View My Orders";}
