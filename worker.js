@@ -1097,6 +1097,17 @@ export default {
         return json({success:true,ticketNumber,adminNotified:adminMail.sent,message:"Your request has been received."},201);
       }
 
+      if (request.method === "POST" && path === "/api/collections/track") {
+        await ensureCollectionTable(env.DB);
+        const body=await request.json().catch(()=>({}));
+        const requestNumber=String(body.requestNumber||"").trim().toUpperCase();
+        const phone=String(body.phone||"").replace(/\s/g,"").replace(/^\+/,"");
+        if(!/^RC\d{13}$/.test(requestNumber)||! /^[6-9]\d{9}$/.test(phone)) return json({success:false,message:"Enter a valid request ID and 10-digit mobile number."},400);
+        const item=await env.DB.prepare("SELECT request_number,customer_name,material,quantity,status,pickup_date,created_at FROM collection_requests WHERE request_number=? AND REPLACE(REPLACE(phone,' ',''),'+','')=?").bind(requestNumber,phone).first();
+        if(!item) return json({success:false,message:"Request not found. Check the request ID and registered mobile number."},404);
+        return json({success:true,request:item});
+      }
+
       if (request.method === "POST" && path === "/api/collections") {
         const formData = await request.formData();
         return await createCollection(env, formData);
