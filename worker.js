@@ -1042,6 +1042,15 @@ export default {
         return json({success:true,message:"Your return or exchange request has been submitted. Our team will review it shortly."},201);
       }
 
+      if (request.method === "GET" && path === "/api/customer/referral") {
+        await ensureLoyaltyTables(env.DB);
+        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const session=await getLoyaltySession(env.DB,token);
+        if(!session) return json({success:false,message:"Please verify your email with OTP again."},401);
+        const referralCode=await getOrCreateReferralCode(env.DB,session.email);
+        return json({success:true,email:session.email,referralCode});
+      }
+
       if (request.method === "GET" && path === "/api/customer/account") {
         await ensureOrderUpdateColumns(env.DB);
         await ensureLoyaltyTables(env.DB);
