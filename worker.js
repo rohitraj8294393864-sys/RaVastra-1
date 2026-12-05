@@ -788,7 +788,11 @@ async function adminRoutes(request,env,url) {
         db.prepare("SELECT COUNT(*) AS referredCustomers,COALESCE(SUM(o.referral_discount),0) AS discountsGiven FROM referral_attributions a LEFT JOIN orders o ON o.order_number=a.order_number").first(),
         db.prepare("SELECT a.order_number,a.referred_email,a.referrer_email,a.code,a.created_at,o.status,o.total,COALESCE((SELECT points FROM loyalty_ledger l WHERE l.reference='referral:'||o.id),0) AS reward_points FROM referral_attributions a LEFT JOIN orders o ON o.order_number=a.order_number ORDER BY a.created_at DESC LIMIT 100").all()
       ]);
-      return adminJson({success:true,summary:summary||{},referrals:rows.results||[]});
+      return adminJson({success:true,summary:summary||{},referrals:(rows.results||[]).map(row=>{
+            const parts=String(row.referred_email||"").split("@");
+            const friendLabel=parts.length===2?(parts[0].length<3?parts[0][0]+"••":parts[0].slice(0,2)+"•••")+"@"+parts[1]:"RaVastra friend";
+            return {friendLabel,created_at:row.created_at,status:row.status,order_number:row.order_number};
+          })});
     }
     if(method==="GET" && path==="/api/admin/analytics"){
       await ensureOrderUpdateColumns(db);
