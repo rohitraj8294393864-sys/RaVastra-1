@@ -3,7 +3,8 @@ const $=id=>document.getElementById(id);
 const tokenKey="ravastra-customer-session";
 const safe=value=>String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const money=value=>"₹"+Number(value||0).toLocaleString("en-IN");
-let accountToken=sessionStorage.getItem(tokenKey)||"";
+let accountToken=localStorage.getItem(tokenKey)||sessionStorage.getItem(tokenKey)||"";
+if(accountToken)localStorage.setItem(tokenKey,accountToken);
 let accountOrdersData=[];
 async function sendOtp(){
  const email=$("accountEmail").value.trim().toLowerCase(),msg=$("accountLoginMessage"),button=$("sendAccountOtp");
@@ -15,7 +16,7 @@ async function sendOtp(){
 async function login(event){
  event.preventDefault();const email=$("accountEmail").value.trim().toLowerCase(),otp=$("accountOtp").value.trim(),msg=$("accountLoginMessage"),button=$("verifyAccountOtp");
  button.disabled=true;button.textContent="Verifying...";
- try{const response=await fetch(API+"/loyalty/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,otp})});const data=await response.json();if(!response.ok)throw new Error(data.message||"Email verification failed.");accountToken=data.token;sessionStorage.setItem(tokenKey,accountToken);const requestedReturn=new URLSearchParams(location.search).get("return")||"/";const safeReturn=requestedReturn.startsWith("/")&&!requestedReturn.startsWith("//")?requestedReturn:"/";window.location.replace(safeReturn);}
+ try{const response=await fetch(API+"/loyalty/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,otp})});const data=await response.json();if(!response.ok)throw new Error(data.message||"Email verification failed.");accountToken=data.token;localStorage.setItem(tokenKey,accountToken);localStorage.removeItem(tokenKey);sessionStorage.removeItem(tokenKey);const requestedReturn=new URLSearchParams(location.search).get("return")||"/";const safeReturn=requestedReturn.startsWith("/")&&!requestedReturn.startsWith("//")?requestedReturn:"/";window.location.replace(safeReturn);}
  catch(error){msg.textContent=error.message;}finally{button.disabled=false;button.textContent="Verify & Login";}
 }
 function renderOrders(orders){
