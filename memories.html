@@ -40,23 +40,82 @@ async function prepareFrameImage(file){
  return {imageData:dataUrl.split(",")[1],imageType:"image/jpeg"};
 }
 document.querySelectorAll("[data-memory-form]").forEach(form=>form.addEventListener("submit",async event=>{
- event.preventDefault();const button=form.querySelector("button[type=submit]"),message=form.querySelector(".memory-message"),data=Object.fromEntries(new FormData(form));
+ event.preventDefault();
+ const button=form.querySelector('button[type="submit"]');
+ const message=form.querySelector(".memory-message");
  const kind=form.dataset.memoryForm;
- if(kind==="custom"&&(data.item==="Make Your Photo on Cardboard (Custom Photo Board)"||data.item==="Custom Family Photo Frame"||data.item==="Custom Photo Painting on Art Board"||data.item==="Hand-Painted Memory Art")&&!selectedFrameImage){message.textContent="Please upload the photograph you want printed on your cardboard photo board, framed or turned into a painting.";frameInput?.focus();return;}
- button.disabled=true;button.textContent="Preparing request...";
+ if(!button||!message)return;
+ message.textContent="";
+ if(!form.reportValidity())return;
+ const data=Object.fromEntries(new FormData(form));
+ if(kind==="photography"&&!data.package){
+  message.textContent="Please complete your date, time and location, then select a photography package.";
+  photoPackageStep.hidden=false;
+  photoPackageStep.scrollIntoView({behavior:"smooth",block:"center"});
+  return;
+ }
+ const needsPhoto=kind==="custom"&&[
+  "Make Your Photo on Cardboard (Custom Photo Board)",
+  "Custom Family Photo Frame",
+  "Custom Photo Painting on Art Board",
+  "Hand-Painted Memory Art"
+ ].includes(data.item);
+ if(needsPhoto&&!selectedFrameImage){
+  message.textContent="Please upload the photograph for this custom product before sending your request.";
+  frameInput?.focus();
+  return;
+ }
+ button.disabled=true;
+ const originalLabel=button.textContent;
+ button.textContent="Preparing request...";
  try{
   const topic=kind==="photography"?"Photography Booking Request":"Custom Frames & Memory Diaries";
-  const packageStarting={"Mini Photoshoot — 1 hour (starting ₹1,499)":"₹1,499 onwards","Standard Photoshoot — 2 hours (starting ₹3,499)":"₹3,499 onwards","Event Photography — 4 hours (starting ₹7,999)":"₹7,999 onwards","Wedding Photography (custom quote)":"Custom quote"};
+  const packageStarting={
+   "Mini Photoshoot — 1 hour (starting ₹1,499)":"₹1,499 onwards",
+   "Standard Photoshoot — 2 hours (starting ₹3,499)":"₹3,499 onwards",
+   "Event Photography — 4 hours (starting ₹7,999)":"₹7,999 onwards",
+   "Wedding Photography (custom quote)":"Custom quote"
+  };
   const boardPrices={"4 × 6 inch":"₹249","6 × 8 inch":"₹349","8 × 10 inch":"₹499","10 × 12 inch":"₹699","12 × 18 inch":"₹999"};
   const productStarting=data.item==="Make Your Photo on Cardboard (Custom Photo Board)"?(boardPrices[data.boardSize]||"₹249–₹999, size dependent"):data.item==="Custom Family Photo Frame"?"From ₹399":"Custom quote";
-  const details=kind==="photography"?["Request type: Photographer booking","Package: "+(data.package||""),"Indicative starting price: "+(packageStarting[data.package]||"Custom quote"),"Occasion: "+(data.occasion||""),"Preferred date: "+(data.preferredDate||""),"Preferred time slot: "+(data.timeSlot||""),"City / location: "+(data.location||""),"PIN code: "+(data.pincode||""),"Details: "+(data.details||"")].join("\n"):["Request type: Personalised product","Product: "+(data.item||""),"Indicative starting price: "+productStarting,"Customer city: "+(data.city||""),"Delivery PIN code: "+(data.pincode||""),"Delivery preference: "+(data.deliveryTime||""),"Occasion: "+(data.occasion||"Not specified"),"Preferred size: "+(data.boardSize||"Not specified"),"Orientation: "+(data.orientation||"No preference"),"Finish: "+(data.finish||"Not specified"),"Quantity: "+(data.quantity||"1"),"Design details: "+(data.details||""),"Customer photo: "+(selectedFrameImage?"Uploaded and attached":"Not attached"),selectedFrameImage?"Customer photograph uploaded and attached to this ticket for framing/painting reference.":"No photo attachment."].join("\n");
-  let imagePayload={};if(kind==="custom"&&selectedFrameImage){button.textContent="Preparing photo...";imagePayload=await prepareFrameImage(selectedFrameImage);}
+  const details=kind==="photography"
+   ?["Request type: Photographer booking","Package: "+(data.package||""),"Indicative starting price: "+(packageStarting[data.package]||"Custom quote"),"Occasion: "+(data.occasion||""),"Preferred date: "+(data.preferredDate||""),"Preferred time slot: "+(data.timeSlot||""),"City / location: "+(data.location||""),"PIN code: "+(data.pincode||""),"Details: "+(data.details||"")].join("\n")
+   :["Request type: Personalised product","Product: "+(data.item||""),"Indicative starting price: "+productStarting,"Customer city: "+(data.city||""),"Delivery PIN code: "+(data.pincode||""),"Delivery preference: "+(data.deliveryTime||""),"Occasion: "+(data.occasion||"Not specified"),"Preferred size: "+(data.boardSize||"Not specified"),"Orientation: "+(data.orientation||"No preference"),"Finish: "+(data.finish||"Not specified"),"Quantity: "+(data.quantity||"1"),"Design details: "+(data.details||""),"Customer photo: "+(selectedFrameImage?"Uploaded and attached":"Not attached")].join("\n");
+  const payload={name:String(data.name||"").trim(),email:String(data.email||"").trim(),phone:String(data.phone||"").replace(/\D/g,""),topic,message:details};
+  if(kind==="custom"&&selectedFrameImage){
+   button.textContent="Preparing photo...";
+   const photo=await prepareFrameImage(selectedFrameImage);
+   payload.imageData=photo.imageData;
+   payload.imageType=photo.imageType;
+  }
   button.textContent="Sending request...";
-  const response=await fetch("/api/support",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:data.name,email:data.email,phone:data.phone,topic,message:details,...imagePayload})});
-  const result=await response.json().catch(()=>({message:"Unexpected server response."}));if(!response.ok||!result.success)throw new Error(result.message||"Could not send request.");
-  message.textContent="Request received! Ticket "+result.ticketNumber+". Your photo is attached for our team to review.";form.reset();selectedFrameImage=null;if(framePreview){framePreview.classList.remove("visible");framePreview.removeAttribute("src");frameMeta.textContent="No photo selected yet.";}
- }catch(error){message.textContent=error.message||"Could not send request. Please try again.";}
- finally{button.disabled=false;button.textContent=kind==="photography"?"Send photography request":"Send custom product request";}
+  const response=await fetch("/api/support",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Accept":"application/json"},
+   cache:"no-store",
+   body:JSON.stringify(payload)
+  });
+  const raw=await response.text();
+  let result;
+  try{result=JSON.parse(raw);}catch{throw new Error("Server se valid response nahi mila. Page refresh karke dobara try karein.");}
+  if(!response.ok||!result.success)throw new Error(result.message||("Request send nahi hui (HTTP "+response.status+")."));
+  message.textContent="Request successfully received! Your ticket number is "+result.ticketNumber+". Please save this number to track your request.";
+  form.reset();
+  if(kind==="custom"){
+   selectedFrameImage=null;
+   if(framePreview){framePreview.classList.remove("visible");framePreview.removeAttribute("src");}
+   if(frameMeta)frameMeta.textContent="No photo selected yet.";
+   if(productQuoteStep)productQuoteStep.hidden=true;
+  }else{
+   if(photoPackageStep)photoPackageStep.hidden=true;
+   if(photoEstimate)photoEstimate.textContent="Select a package to view its indicative starting price.";
+  }
+ }catch(error){
+  message.textContent=error?.message||"Request send nahi hui. Internet connection check karke dobara try karein.";
+ }finally{
+  button.disabled=false;
+  button.textContent=originalLabel;
+ }
 }));
 
 const memoryTrackForm=document.getElementById("memoryTrackForm");
