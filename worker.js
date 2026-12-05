@@ -820,7 +820,7 @@ async function adminRoutes(request,env,url) {
       const r=await db.prepare("SELECT id,order_id,order_number,customer_email,reason,status,admin_note,created_at,updated_at FROM return_requests ORDER BY created_at DESC LIMIT 300").all();
       return adminJson({success:true,requests:r.results||[]});
     }
-    const returnMatch=path.match(/^\\/api\\/admin\\/returns\\/(\\d+)$/);
+    const returnMatch=path.match(/^\/api\/admin\/returns\/(\d+)$/);
     if(returnMatch && method==="PATCH"){
       await ensureReturnRequestsTable(db);
       const body=await request.json();
@@ -1026,7 +1026,7 @@ export default {
 
       if (request.method === "POST" && path === "/api/customer/returns") {
         await ensureReturnRequestsTable(env.DB);
-        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const session=await getLoyaltySession(env.DB,token);
         if(!session) return json({success:false,message:"Please log in again to request a return."},401);
         const body=await request.json();
