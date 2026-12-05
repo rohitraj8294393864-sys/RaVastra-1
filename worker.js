@@ -1044,7 +1044,7 @@ export default {
 
       if (request.method === "GET" && path === "/api/customer/referral") {
         await ensureLoyaltyTables(env.DB);
-        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const session=await getLoyaltySession(env.DB,token);
         if(!session) return json({success:false,message:"Please verify your email with OTP again."},401);
         const referralCode=await getOrCreateReferralCode(env.DB,session.email);
