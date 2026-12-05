@@ -1080,7 +1080,7 @@ export default {
       if (request.method === "GET" && path === "/api/customer/orders") {
         await ensureLoyaltyTables(env.DB);
         await ensureOrderUpdateColumns(env.DB);
-        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const session=await getLoyaltySession(env.DB,token);
         if(!session) return json({success:false,message:"Please verify your email with OTP again."},401);
         const rows=await env.DB.prepare("SELECT id,order_number,status,total,created_at,expected_delivery_date,loyalty_points_earned,loyalty_points_redeemed,referral_discount,customer_name,phone,address,city,state,pincode FROM orders WHERE LOWER(email)=? ORDER BY created_at DESC LIMIT 50").bind(session.email).all();
