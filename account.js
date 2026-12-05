@@ -15,7 +15,7 @@ async function sendOtp(){
 async function login(event){
  event.preventDefault();const email=$("accountEmail").value.trim().toLowerCase(),otp=$("accountOtp").value.trim(),msg=$("accountLoginMessage"),button=$("verifyAccountOtp");
  button.disabled=true;button.textContent="Verifying...";
- try{const response=await fetch(API+"/loyalty/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,otp})});const data=await response.json();if(!response.ok)throw new Error(data.message||"Email verification failed.");accountToken=data.token;sessionStorage.setItem(tokenKey,accountToken);window.location.replace("/");}
+ try{const response=await fetch(API+"/loyalty/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,otp})});const data=await response.json();if(!response.ok)throw new Error(data.message||"Email verification failed.");accountToken=data.token;sessionStorage.setItem(tokenKey,accountToken);const requestedReturn=new URLSearchParams(location.search).get("return")||"/";const safeReturn=requestedReturn.startsWith("/")&&!requestedReturn.startsWith("//")?requestedReturn:"/";window.location.replace(safeReturn);}
  catch(error){msg.textContent=error.message;}finally{button.disabled=false;button.textContent="Verify & Login";}
 }
 function renderOrders(orders){
