@@ -534,9 +534,30 @@ async function homeAccountLoad(token){
  catch(error){message.textContent=error.message||"Account could not load.";if(/verify your email|login/i.test(message.textContent)){localStorage.removeItem(homeAccountTokenKey);}}
 }
 function renderHomeAccountOrders(){
- const root=$("homeAccountOrderList"),query=($("homeAccountSearch").value||"").trim().toLowerCase();const orders=homeAccountOrders.filter(o=>[o.order_number,o.status,...(o.items||[]).map(i=>i.product_name)].join(" ").toLowerCase().includes(query));
+ const root=$("homeAccountOrderList"),query=($("homeAccountSearch").value||"").trim().toLowerCase();
+ const orders=homeAccountOrders.filter(o=>[o.order_number,o.status,...(o.items||[]).map(i=>i.product_name)].join(" ").toLowerCase().includes(query));
  if(!orders.length){root.innerHTML='<div class="home-account-order">No orders found'+(homeAccountOrders.length?' for this search.':' yet for this email address.')+'</div>';return;}
- root.innerHTML=orders.map(o=>'<article class="home-account-order"><div class="home-account-order-top"><div><small>ORDER NUMBER</small><strong>'+homeSafe(o.order_number)+'</strong></div><div><small>ORDER DATE</small><strong>'+homeSafe(o.created_at)+'</strong></div><div><small>ORDER TOTAL</small><strong>'+homeMoney(o.total)+'</strong></div></div><div class="home-account-order-status"><strong>'+(o.status==="Delivered"?"✓ Delivered":o.status==="Cancelled"?"Order cancelled":"● "+homeSafe(o.status||"Order received"))+'</strong> · Expected delivery: '+homeSafe(o.expected_delivery_date||"To be confirmed")+'</div><ul class="home-account-order-items">'+(o.items||[]).map(i=>'<li><span>'+homeSafe(i.product_name)+' × '+Number(i.quantity)+'</span><strong>'+homeMoney(Number(i.unit_price)*Number(i.quantity))+'</strong></li>').join("")+'</ul><div class="home-account-order-meta"><span>Points earned: '+Number(o.loyalty_points_earned||0)+'</span><span>Points used: '+Number(o.loyalty_points_redeemed||0)+'</span><span>Payment: Cash on Delivery</span></div><p><strong>Delivery details:</strong> '+homeSafe([o.customer_name,o.phone,o.address,o.city,o.state,o.pincode].filter(Boolean).join(" · ")||"Not available")+'</p></article>').join("");
+ root.innerHTML=orders.map(o=>{
+  const cancelButton=["New","Confirmed"].includes(o.status)?'<button type="button" class="secondary-button home-cancel-order" data-cancelorder="'+o.id+'">Cancel order</button>':"";
+  const reason=o.cancellation_reason?'<p><strong>Cancellation reason:</strong> '+homeSafe(o.cancellation_reason)+'</p>':"";
+  return '<article class="home-account-order"><div class="home-account-order-top"><div><small>ORDER NUMBER</small><strong>'+homeSafe(o.order_number)+'</strong></div><div><small>ORDER DATE</small><strong>'+homeSafe(o.created_at)+'</strong></div><div><small>ORDER TOTAL</small><strong>'+homeMoney(o.total)+'</strong></div></div><div class="home-account-order-status"><strong>'+(o.status==="Delivered"?"✓ Delivered":o.status==="Cancelled"?"Order cancelled":"● "+homeSafe(o.status||"Order received"))+'</strong> · Expected delivery: '+homeSafe(o.expected_delivery_date||"To be confirmed")+'</div><ul class="home-account-order-items">'+(o.items||[]).map(i=>'<li><span>'+homeSafe(i.product_name)+' × '+Number(i.quantity)+'</span><strong>'+homeMoney(Number(i.unit_price)*Number(i.quantity))+'</strong></li>').join("")+'</ul><div class="home-account-order-meta"><span>Points earned: '+Number(o.loyalty_points_earned||0)+'</span><span>Points used: '+Number(o.loyalty_points_redeemed||0)+'</span><span>Payment: Cash on Delivery</span></div><p><strong>Delivery details:</strong> '+homeSafe([o.customer_name,o.phone,o.address,o.city,o.state,o.pincode].filter(Boolean).join(" · ")||"Not available")+'</p>'+cancelButton+reason+'</article>';
+ }).join("");
+ root.querySelectorAll("[data-cancelorder]").forEach(button=>button.addEventListener("click",()=>cancelHomeOrder(button.dataset.cancelorder)));
+}
+async function cancelHomeOrder(orderId){
+ const reason=window.prompt("Please tell us why you want to cancel this order:");
+ if(reason===null)return;
+ if(reason.trim().length<3){window.alert("Please enter a short cancellation reason.");return;}
+ const token=localStorage.getItem(homeAccountTokenKey)||sessionStorage.getItem(homeAccountTokenKey)||"";
+ if(!token){window.alert("Please verify your email again.");return;}
+ if(!window.confirm("Are you sure you want to cancel this order?"))return;
+ try{
+  const response=await fetch(API+"/customer/orders/"+encodeURIComponent(orderId)+"/cancel",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({reason:reason.trim()})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.message||"Order could not be cancelled.");
+  window.alert(data.message+(data.emailNotificationSent?" A confirmation email has been sent.":""));
+  await homeAccountLoad(token);
+ }catch(error){window.alert(error.message||"Unable to cancel this order.");}
 }
 async function saveHomeAccountProfile(event){
  event.preventDefault();
