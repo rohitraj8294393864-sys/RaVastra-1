@@ -89,7 +89,7 @@ async function loadAnalytics(){
     $('#dailySalesReport').innerHTML=[
       ['Orders today',Number(daily.ordersToday||0)],
       ['Delivered sales today','₹'+Number(daily.deliveredSalesToday||0).toLocaleString('en-IN')],
-      ['Orders marked Paid today','₹'+Number(daily.paidOrdersValueToday||0).toLocaleString('en-IN')],
+      ['Paid value (today’s orders)','₹'+Number(daily.paidOrdersValueToday||0).toLocaleString('en-IN')],
       ['Active orders today',Number(daily.activeOrdersToday||0)]
     ].map(([label,value])=>'<div class="analytics-card"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
     const products=d.topProducts||[];
