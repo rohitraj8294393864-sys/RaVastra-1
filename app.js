@@ -525,7 +525,40 @@ async function trackOrder(event){
   }catch(error){result.textContent=error.message||"Unable to track this order right now."}
   finally{button.disabled=false;}
 }
-async function submitCollection(event){
+async function clearCollectionPhotoPreview(){
+  const input=$("collectionPhoto");
+  const preview=$("collectionPhotoPreview");
+  const image=$("collectionPhotoPreviewImage");
+  if(image.dataset.objectUrl)URL.revokeObjectURL(image.dataset.objectUrl);
+  image.removeAttribute("src");
+  delete image.dataset.objectUrl;
+  preview.hidden=true;
+}
+function updateCollectionPhotoPreview(){
+  const input=$("collectionPhoto");
+  const file=input.files&&input.files[0];
+  const preview=$("collectionPhotoPreview");
+  const image=$("collectionPhotoPreviewImage");
+  const name=$("collectionPhotoName");
+  if(image.dataset.objectUrl)URL.revokeObjectURL(image.dataset.objectUrl);
+  delete image.dataset.objectUrl;
+  if(!file){preview.hidden=true;image.removeAttribute("src");name.textContent="";return;}
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>2.5*1024*1024){
+    input.value="";
+    preview.hidden=true;
+    image.removeAttribute("src");
+    name.textContent="";
+    $("collectionMessage").textContent="Please choose a JPG, PNG or WEBP image up to 2.5 MB.";
+    return;
+  }
+  const url=URL.createObjectURL(file);
+  image.src=url;
+  image.dataset.objectUrl=url;
+  name.textContent=file.name+" · "+(file.size/1024/1024).toFixed(2)+" MB";
+  preview.hidden=false;
+  $("collectionMessage").textContent="";
+}
+function submitCollection(event){
   event.preventDefault();
   const form=event.currentTarget;
   const message=$("collectionMessage");
@@ -539,6 +572,7 @@ async function submitCollection(event){
     if(!response.ok)throw new Error(result.message||"Request could not be submitted.");
     message.textContent=result.notificationSent ? "Request received! Email notification sent to RaVastra. Request ID: "+(result.requestNumber||"Submitted")+"." : "Request saved, but email notification failed. Request ID: "+(result.requestNumber||"Submitted")+". Please contact RaVastra.";
     form.reset();
+    clearCollectionPhotoPreview();
   }catch(error){message.textContent=error.message||"Collection request could not be submitted. Please try again.";}
   finally{button.disabled=false;button.textContent="Send collection request ↗";}
 }
@@ -589,6 +623,11 @@ $("priceFilter").addEventListener("change",renderProducts);
 $("sortProducts").addEventListener("change",renderProducts);
 $("inStockOnly").addEventListener("change",renderProducts);
 $("collectionForm").addEventListener("submit",submitCollection);
+$("collectionPhoto").addEventListener("change",updateCollectionPhotoPreview);
+$("removeCollectionPhoto").addEventListener("click",()=>{
+  $("collectionPhoto").value="";
+  clearCollectionPhotoPreview();
+});
 $("trackOrderForm").addEventListener("submit",trackOrder);
 $("menuToggle").addEventListener("click",()=>$("mainNav").classList.toggle("open"));
 $("mainNav").addEventListener("click",event=>{if(event.target.closest("a"))$("mainNav").classList.remove("open");});
