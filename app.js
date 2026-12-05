@@ -510,6 +510,35 @@ async function placeOrder(event){
     button.textContent="Place COD order ↗";
   }
 }
+const homeAccountTokenKey="ravastra-customer-session";
+let homeAccountOrders=[];
+const homeSafe=value=>String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const homeMoney=value=>"₹"+Number(value||0).toLocaleString("en-IN");
+async function homeAccountSendOtp(){
+ const email=$("homeAccountEmail").value.trim().toLowerCase(),message=$("homeAccountMessage"),button=$("homeAccountSendOtp");
+ if(!email){message.textContent="Please enter your checkout email address.";return;}
+ button.disabled=true;button.textContent="Sending OTP...";
+ try{const response=await fetch(API+"/loyalty/send-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email})});const data=await response.json();if(!response.ok)throw new Error(data.message||"OTP could not be sent.");message.textContent="OTP sent. Check your email Inbox and Spam folder. It is valid for 10 minutes.";}
+ catch(error){message.textContent=error.message||"Could not send OTP.";}finally{button.disabled=false;button.textContent="Send email OTP";}
+}
+async function homeAccountVerify(){
+ const email=$("homeAccountEmail").value.trim().toLowerCase(),otp=$("homeAccountOtp").value.trim(),message=$("homeAccountMessage"),button=$("homeAccountVerifyOtp");
+ if(!email||!/^\\d{6}$/.test(otp)){message.textContent="Enter your email and the 6-digit OTP.";return;}
+ button.disabled=true;button.textContent="Verifying...";
+ try{const response=await fetch(API+"/loyalty/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,otp})});const data=await response.json();if(!response.ok)throw new Error(data.message||"Verification failed.");localStorage.setItem(homeAccountTokenKey,data.token);sessionStorage.removeItem(homeAccountTokenKey);await homeAccountLoad(data.token);}
+ catch(error){message.textContent=error.message||"Verification failed.";}finally{button.disabled=false;button.textContent="Verify & View My Orders";}
+}
+async function homeAccountLoad(token){
+ const message=$("homeAccountMessage");message.textContent="Loading your account and orders...";
+ try{const response=await fetch(API+"/customer/orders",{headers:{Authorization:"Bearer "+token}});const data=await response.json();if(!response.ok)throw new Error(data.message||"Orders could not be loaded.");homeAccountOrders=data.orders||[];$("homeAccountDashboard").hidden=false;$("homeAccountName").textContent=data.profile?.fullName||"Welcome to RaVastra";$("homeAccountEmailLabel").textContent=data.email||"";const summary=data.summary||{};$("homeAccountStats").innerHTML=[["Total orders",summary.totalOrders||0],["Delivered",summary.delivered||0],["In progress",summary.pending||0],["Total purchases",homeMoney(summary.totalSpent||0)]].map(([label,value])=>'<div class="home-account-stat"><small>'+label+'</small><strong>'+value+'</strong></div>').join("");const p=data.profile||{};$("homeAccountProfile").innerHTML='<strong>Account details</strong><p>Name: '+homeSafe(p.fullName||"Not available")+'</p><p>Email: '+homeSafe(data.email)+'</p><p>Phone: '+homeSafe(p.phone||"Not available")+'</p><p>Last used delivery address: '+homeSafe([p.address,p.city,p.state,p.pincode].filter(Boolean).join(", ")||"Not available")+'</p>';$("homeAccountLogin")?.classList.add("home-account-login-hidden");$("homeAccountMessage").textContent="Your account is verified. Here are your orders.";renderHomeAccountOrders();$("homeAccountDashboard").scrollIntoView({behavior:"smooth",block:"start"});}
+ catch(error){message.textContent=error.message||"Account could not load.";if(/verify your email|login/i.test(message.textContent)){localStorage.removeItem(homeAccountTokenKey);}}
+}
+function renderHomeAccountOrders(){
+ const root=$("homeAccountOrderList"),query=($("homeAccountSearch").value||"").trim().toLowerCase();const orders=homeAccountOrders.filter(o=>[o.order_number,o.status,...(o.items||[]).map(i=>i.product_name)].join(" ").toLowerCase().includes(query));
+ if(!orders.length){root.innerHTML='<div class="home-account-order">No orders found'+(homeAccountOrders.length?' for this search.':' yet for this email address.')+'</div>';return;}
+ root.innerHTML=orders.map(o=>'<article class="home-account-order"><div class="home-account-order-top"><div><small>ORDER NUMBER</small><strong>'+homeSafe(o.order_number)+'</strong></div><div><small>ORDER DATE</small><strong>'+homeSafe(o.created_at)+'</strong></div><div><small>ORDER TOTAL</small><strong>'+homeMoney(o.total)+'</strong></div></div><div class="home-account-order-status"><strong>'+(o.status==="Delivered"?"✓ Delivered":o.status==="Cancelled"?"Order cancelled":"● "+homeSafe(o.status||"Order received"))+'</strong> · Expected delivery: '+homeSafe(o.expected_delivery_date||"To be confirmed")+'</div><ul class="home-account-order-items">'+(o.items||[]).map(i=>'<li><span>'+homeSafe(i.product_name)+' × '+Number(i.quantity)+'</span><strong>'+homeMoney(Number(i.unit_price)*Number(i.quantity))+'</strong></li>').join("")+'</ul><div class="home-account-order-meta"><span>Points earned: '+Number(o.loyalty_points_earned||0)+'</span><span>Points used: '+Number(o.loyalty_points_redeemed||0)+'</span><span>Payment: Cash on Delivery</span></div><p><strong>Delivery details:</strong> '+homeSafe([o.customer_name,o.phone,o.address,o.city,o.state,o.pincode].filter(Boolean).join(" · ")||"Not available")+'</p></article>').join("");
+}
+function homeAccountLogout(){localStorage.removeItem(homeAccountTokenKey);sessionStorage.removeItem(homeAccountTokenKey);homeAccountOrders=[];$("homeAccountDashboard").hidden=true;$("homeAccountMessage").textContent="You have been logged out. Verify your email to view orders again.";$("homeAccountLogin").classList.remove("home-account-login-hidden");}
 async function trackOrder(event){
   event.preventDefault();
   const form=event.currentTarget, result=$("trackOrderResult"), button=form.querySelector('button[type="submit"]');
@@ -631,6 +660,14 @@ $("removeCollectionPhoto").addEventListener("click",()=>{
   clearCollectionPhotoPreview();
 });
 $("trackOrderForm").addEventListener("submit",trackOrder);
+$("homeAccountSendOtp").addEventListener("click",homeAccountSendOtp);
+$("homeAccountVerifyOtp").addEventListener("click",homeAccountVerify);
+$("homeAccountLogout").addEventListener("click",homeAccountLogout);
+$("homeAccountSearch").addEventListener("input",renderHomeAccountOrders);
+$("mainNav").addEventListener("click",event=>{if(event.target.closest('a[href="#myAccountOrders"]')){setTimeout(()=>$("myAccountOrders").scrollIntoView({behavior:"smooth"}),0);}});
+const savedHomeAccountToken=localStorage.getItem(homeAccountTokenKey)||sessionStorage.getItem(homeAccountTokenKey)||"";
+if(savedHomeAccountToken)homeAccountLoad(savedHomeAccountToken);
+
 $("menuToggle").addEventListener("click",()=>$("mainNav").classList.toggle("open"));
 $("mainNav").addEventListener("click",event=>{if(event.target.closest("a"))$("mainNav").classList.remove("open");});
 $("year").textContent=new Date().getFullYear();
