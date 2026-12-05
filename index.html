@@ -109,15 +109,20 @@
 
     <section class="collection-section section-wrap" id="collection">
       <div class="collection-copy">
-        <p class="eyebrow">GIVE MATERIALS A SECOND LIFE</p>
-        <h2>Have reusable material? <em>Let's talk.</em></h2>
-        <p>Have old, unused or reusable items? Share their details and a photo. Our team will review your request and contact you about collection possibilities. Acceptance is subject to material and location.</p>
+        <p class="eyebrow">TEMPLE & HOME COLLECTION</p>
+        <h2>Give useful materials a <em>second life.</em></h2>
+        <p>RaVastra collects suitable temple offerings and household items for responsible reuse, recycling and creative upcycling. Choose the correct collection category, share the quantity and upload a photo so our team can review your request.</p>
+        <div class="collection-guide-grid">
+          <article class="collection-guide-card"><h3>🛕 Temple Collection</h3><p>Flowers, garlands, tulsi and natural leaves, coconut shells, and unpainted clay diyas. Keep offerings free from plastic, foil and synthetic decorations.</p></article>
+          <article class="collection-guide-card"><h3>🏠 Home Collection</h3><p>Old or damaged framed photos, old or broken idols and statues, old clothes and fabric, paper, cardboard, plastic, metal, wood, glass jars and reusable home décor. Please pack broken items safely.</p></article>
+        </div>
+        <p class="collection-guide-note">Please do not include clean, dry pooja clothes. Keep temple materials separate from household items. Collection is confirmed after our team reviews the material, condition and location.</p>
       </div>
       <form id="collectionForm" class="collection-form">
         <label>Your name<input name="name" required placeholder="Enter your name"></label>
         <label>Phone number<input name="phone" required type="tel" pattern="[0-9+\-\s]{8,16}" placeholder="Your contact number"></label>
         <label>Email address<input name="email" required type="email" maxlength="160" placeholder="Your email for request updates"></label>
-        <label>Material type<select name="material" required><option value="">Choose material</option><option>Fabric / clothes</option><option>Paper / cardboard</option><option>Plastic</option><option>Metal</option><option>Wood</option><option>Temple waste (flowers / garlands / leaves)</option><option>Old items / reusable goods</option><option>Other</option></select></label>
+        <label>Collection category<select name="material" required><option value="">Choose collection category</option><optgroup label="Temple Collection"><option>Temple collection - flowers / garlands</option><option>Temple collection - tulsi / natural leaves</option><option>Temple collection - coconut shells</option><option>Temple collection - unpainted clay diyas</option></optgroup><optgroup label="Home Collection"><option>Home collection - old / damaged photos or frames</option><option>Home collection - old / broken idols or statues</option><option>Home collection - clothes / fabric</option><option>Home collection - paper / cardboard</option><option>Home collection - plastic / metal / wood</option><option>Home collection - glass / reusable home décor</option><option>Home collection - other reusable items</option></optgroup></select></label>
         <label>Approximate quantity<input name="quantity" maxlength="80" placeholder="e.g. 5 kg, 2 bags, 3 items"></label>
         <label class="collection-wide">Item details<textarea name="description" rows="3" maxlength="500" placeholder="Tell us what the item is and its condition"></textarea></label>
         <label class="collection-wide">Upload item photo (optional)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WEBP · Maximum 2.5 MB</small></label>
