@@ -41,6 +41,8 @@
 .ref-qr-placeholder{width:164px;height:164px;display:grid;place-items:center;border:1px dashed #c9b58e;border-radius:9px;background:#fff8ed;color:#806c67;font-size:12px;padding:12px;text-align:center}
 .ref-footer{text-align:center;color:#806c67;font-size:12px;margin-top:25px}
 @media(max-width:650px){.ref-page{padding:22px 4% 50px}.ref-hero{padding:38px 17px}.ref-promo{grid-template-columns:1fr}.ref-panel{padding:17px}.ref-steps{grid-template-columns:1fr}}
+
+.ref-dashboard-sub{margin-top:-8px;color:#75645e;font-size:13px}.ref-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.ref-stats article{padding:17px 12px;border:1px solid #eee0da;border-radius:11px;background:#fffaf6}.ref-stats small{display:block;color:#806c67;font-size:11px}.ref-stats strong{display:block;color:#781b2b;font:600 27px var(--serif);margin:5px 0}.ref-wallet{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:17px 19px;border-radius:12px;background:#173d32;color:#fff}.ref-wallet small{color:#ead6a8;font-size:10px;letter-spacing:.12em;font-weight:700}.ref-wallet strong{display:block;font:600 25px var(--serif);margin:4px 0}.ref-wallet p{margin:0;color:#e6eee8;font-size:12px}.ref-history-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:23px}.ref-history-head h3{margin:0;color:#781b2b;font:600 21px var(--serif)}.ref-history-head select{padding:9px 11px;border:1px solid #dfd1cc;border-radius:8px;background:#fff;font:13px var(--sans)}.ref-activity-list{margin-top:12px}.ref-activity-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 4px;border-bottom:1px solid #eee8df}.ref-activity-row strong{display:block;color:#173d32;font-size:13px}.ref-activity-row small{display:block;color:#806c67;font-size:11px;margin-top:4px}.ref-status-pill{display:inline-block;padding:6px 9px;border-radius:20px;background:#fff2d9;color:#815d17;font-size:10px;font-weight:700;white-space:nowrap}.ref-status-pill.done{background:#e6f4e9;color:#247344}.ref-status-pill.cancelled{background:#fbe9e9;color:#a32636}.ref-empty{padding:20px;text-align:center;color:#806c67;background:#fffaf6;border-radius:10px;font-size:13px}@media(max-width:650px){.ref-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ref-wallet{align-items:flex-start}.ref-activity-row{align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -58,6 +60,18 @@
 <article class="ref-promo-card"><small>FOR YOU</small><strong>UP TO 1500 POINTS</strong><p>Earn reward points when your referred friend's order is delivered.</p></article>
 </section>
 <section id="personalReferralShare" class="ref-share-panel"><h2>Your Personal Referral Link &amp; QR Code</h2><p id="refShareStatus">Login or create an account to unlock your personal referral link and QR code.</p><div id="refShareContent" class="ref-share-hidden"><div class="ref-personal-link"><input id="refPageShareLink" readonly aria-label="Your personal referral link"><button id="refPageCopyLink" class="secondary-button" type="button">Copy Link</button></div><div class="ref-qr-area"><div id="refPageQr" class="ref-qr-code" aria-label="Personal referral QR code"></div><div class="ref-share-copy"><strong>Scan &amp; Share the Joy!</strong><p>Friends can scan this QR code with their phone camera or open your personal link to visit RaVastra. Share more, spread the joy, and get a chance to win exciting jackpot rewards.</p><div class="ref-actions" style="justify-content:flex-start;margin-top:12px"><button id="refPageShareButton" class="primary-button" type="button">Share &amp; Win Jackpot Rewards ↗</button><button id="refPageWhatsApp" class="secondary-button" type="button">Share on WhatsApp</button><button id="refPageDownloadQr" class="secondary-button" type="button">Download QR</button></div></div></div></div><div id="refShareLogin" class="ref-login-card"><div class="ref-qr-area"><div class="ref-qr-placeholder">🔒<br>Your personal QR code appears after login</div><div class="ref-share-copy"><strong>Ready to share RaVastra?</strong><p>Tap below to login or create your account. After login, return to Rewards to see your own link and QR code.</p><a class="primary-button" href="/account.html?return=%2Freferral.html">Share &amp; Win Jackpot Rewards ↗</a></div></div></div></section>
+<section id="referralDashboard" class="ref-panel ref-dashboard ref-share-hidden">
+<h2>My Referral Dashboard</h2><p class="ref-dashboard-sub">Track your invitations and rewards in one place.</p>
+<div class="ref-stats">
+<article><small>Total invited</small><strong id="refStatTotal">0</strong></article>
+<article><small>Successful orders</small><strong id="refStatCompleted">0</strong></article>
+<article><small>In progress</small><strong id="refStatPending">0</strong></article>
+<article><small>Rewards credited</small><strong id="refStatRewards">0</strong><small>Points</small></article>
+</div>
+<div class="ref-wallet"><div><small>YOUR REWARDS WALLET</small><strong id="refWalletBalance">0 points</strong><p>Use available points on an eligible RaVastra order.</p></div><a class="secondary-button" href="/account.html">Open My Account</a></div>
+<div class="ref-history-head"><h3>Referral activity</h3><select id="refHistoryFilter" aria-label="Filter referral activity"><option value="all">All invitations</option><option value="progress">In progress</option><option value="completed">Successful</option><option value="cancelled">Cancelled</option></select></div>
+<div id="referralActivityList" class="ref-activity-list"><p>Loading your referral activity…</p></div>
+</section>
 <section class="ref-panel">
 <h2>How Refer &amp; Earn works</h2>
 <div class="ref-steps">
@@ -81,6 +95,33 @@ document.addEventListener("DOMContentLoaded",function(){
  const qr=document.getElementById("refPageQr");
  const shareButton=document.getElementById("refPageShareButton");
  const copyButton=document.getElementById("refPageCopyLink");
+ const dashboard=document.getElementById("referralDashboard");
+ const activityList=document.getElementById("referralActivityList");
+ let referralRows=[];
+ const maskEmail=value=>{const parts=String(value||"").split("@");if(parts.length!==2)return "RaVastra friend";const name=parts[0];return (name.length<3?name[0]+"••":name.slice(0,2)+"•••")+"@"+parts[1];};
+ const safeText=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ function renderReferralHistory(){
+   const filter=document.getElementById("refHistoryFilter").value;
+   const rows=referralRows.filter(row=>filter==="all"||(filter==="completed"&&row.status==="Delivered")||(filter==="cancelled"&&row.status==="Cancelled")||(filter==="progress"&&row.status!=="Delivered"&&row.status!=="Cancelled"));
+   if(!rows.length){activityList.innerHTML='<div class="ref-empty">No referrals in this section yet. Share your invite link to get started!</div>';return;}
+   activityList.innerHTML=rows.map(row=>{
+     const done=row.status==="Delivered",cancelled=row.status==="Cancelled";
+     const label=done?"Successful":cancelled?"Cancelled":"In progress";
+     const date=row.created_at?new Date(row.created_at.replace(" ","T")+"Z").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"";
+     return '<article class="ref-activity-row"><div><strong>'+maskEmail(row.referred_email||"")+'</strong><small>Invited '+safeText(date)+' · Order '+safeText(row.order_number||"—")+'</small></div><span class="ref-status-pill '+(done?"done":cancelled?"cancelled":"")+'">'+label+'</span></article>';
+   }).join("");
+ }
+ function renderDashboard(data){
+   const summary=data.summary||{};
+   document.getElementById("refStatTotal").textContent=Number(summary.total||0).toLocaleString("en-IN");
+   document.getElementById("refStatCompleted").textContent=Number(summary.completed||0).toLocaleString("en-IN");
+   document.getElementById("refStatPending").textContent=Number(summary.inProgress||0).toLocaleString("en-IN");
+   document.getElementById("refStatRewards").textContent=Number(summary.pointsCredited||0).toLocaleString("en-IN");
+   document.getElementById("refWalletBalance").textContent=Number(data.walletBalance||0).toLocaleString("en-IN")+" points";
+   referralRows=data.referrals||[];dashboard.classList.remove("ref-share-hidden");renderReferralHistory();
+ }
+ document.getElementById("refHistoryFilter").addEventListener("change",renderReferralHistory);
+
  function showLogin(message){
    status.textContent=message||"Login or create an account to unlock your personal referral link and QR code.";
    content.classList.add("ref-share-hidden");
@@ -116,7 +157,7 @@ document.addEventListener("DOMContentLoaded",function(){
  if(!token){showLogin();return;}
  fetch("/api/customer/referral",{headers:{Authorization:"Bearer "+token}})
    .then(async response=>{const data=await response.json();if(!response.ok){const error=new Error(data.message||"Could not load referral details.");error.status=response.status;throw error;}return data;})
-   .then(data=>{if(data.referralCode)showShare(data.referralCode);else{status.textContent="Your referral code is not ready yet. Please refresh this page.";}})
+   .then(data=>{if(data.referralCode){showShare(data.referralCode);renderDashboard(data);}else{status.textContent="Your referral code is not ready yet. Please refresh this page.";}})
    .catch(error=>{if(error.status===401){localStorage.removeItem("ravastra-customer-session");sessionStorage.removeItem("ravastra-customer-session");showLogin("Your login session has expired. Please login again.");}else{status.textContent="We could not load your referral details right now. Please refresh the page; you do not need to log in again.";}});
 });
 </script></body></html>
