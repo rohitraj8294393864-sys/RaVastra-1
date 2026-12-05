@@ -947,8 +947,9 @@ async function adminRoutes(request,env,url) {
       if(deliveryDate && !/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate)) return adminJson({success:false,message:"Enter a valid expected delivery date."},400);
       const id=Number(orderMatch[1]);
       await ensureLoyaltyTables(db);
-      const existing=await db.prepare("SELECT id,order_number,customer_name,email,status,expected_delivery_date,total,loyalty_points_earned FROM orders WHERE id=?").bind(id).first();
+      const existing=await db.prepare("SELECT id,order_number,customer_name,email,status,expected_delivery_date,total,loyalty_points_earned,payment_status FROM orders WHERE id=?").bind(id).first();
       if(!existing) return adminJson({success:false,message:"Order not found."},404);
+      if(status==="Delivered" && existing.payment_status!=="Paid") return adminJson({success:false,message:"Verify COD cash or UPI payment and mark payment received before marking this order Delivered."},400);
       const nextDate=deliveryDate || existing.expected_delivery_date || null;
       const r=await db.prepare("UPDATE orders SET status=?,expected_delivery_date=? WHERE id=?").bind(status,nextDate,id).run();
       let emailNotificationSent=false,emailNotificationError="";
