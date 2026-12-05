@@ -525,7 +525,7 @@ async function trackOrder(event){
   }catch(error){result.textContent=error.message||"Unable to track this order right now."}
   finally{button.disabled=false;}
 }
-async function clearCollectionPhotoPreview(){
+function clearCollectionPhotoPreview(){
   const input=$("collectionPhoto");
   const preview=$("collectionPhotoPreview");
   const image=$("collectionPhotoPreviewImage");
@@ -558,7 +558,7 @@ function updateCollectionPhotoPreview(){
   preview.hidden=false;
   $("collectionMessage").textContent="";
 }
-function submitCollection(event){
+async function submitCollection(event){
   event.preventDefault();
   const form=event.currentTarget;
   const message=$("collectionMessage");
