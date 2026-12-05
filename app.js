@@ -629,7 +629,23 @@ function updateCollectionPhotoPreview(){
   preview.hidden=false;
   $("collectionMessage").textContent="";
 }
-async function submitCollection(event){
+async 
+async function trackCollectionRequest(event){
+ event.preventDefault();
+ const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),output=$("collectionTrackMessage"),values=Object.fromEntries(new FormData(form));
+ values.requestNumber=String(values.requestNumber||"").trim().toUpperCase();
+ button.disabled=true;button.textContent="Checking...";output.textContent="Checking your collection request...";
+ try{
+  const response=await fetch(API+"/collections/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(values)});
+  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Could not find this request.");
+  const r=result.request;
+  const safe=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  output.innerHTML="<strong>Request "+safe(r.request_number)+"</strong><br>Category: "+safe(r.material)+"<br>Quantity: "+safe(r.quantity||"Not specified")+"<br>Status: <strong>"+safe(r.status)+"</strong>"+(r.pickup_date?"<br>Scheduled pickup: <strong>"+safe(r.pickup_date)+"</strong>":"")+"<br>Submitted: "+safe(r.created_at);
+ }catch(error){output.textContent=error.message||"Please try again later.";}
+ finally{button.disabled=false;button.textContent="Track Collection Request ↗";}
+}
+
+function submitCollection(event){
   event.preventDefault();
   const form=event.currentTarget;
   const message=$("collectionMessage");
@@ -641,12 +657,17 @@ async function submitCollection(event){
     const response=await fetch(`${API}/collections`,{method:"POST",body:new FormData(form)});
     const result=await response.json();
     if(!response.ok)throw new Error(result.message||"Request could not be submitted.");
-    message.textContent=result.notificationSent ? "Request received! Email notification sent to RaVastra. Request ID: "+(result.requestNumber||"Submitted")+"." : "Request saved, but email notification failed. Request ID: "+(result.requestNumber||"Submitted")+". Please contact RaVastra.";
+    const requestId=result.requestNumber||"Submitted";
+    message.textContent="Request received! Your Request ID is "+requestId+". Save it to track your collection request.";
+    const trackId=document.querySelector('#collectionTrackForm [name="requestNumber"]');
+    if(trackId)trackId.value=requestId;
     form.reset();
     clearCollectionPhotoPreview();
   }catch(error){message.textContent=error.message||"Collection request could not be submitted. Please try again.";}
   finally{button.disabled=false;button.textContent="Send collection request ↗";}
 }
+
+$("collectionTrackForm")?.addEventListener("submit",trackCollectionRequest);
 
 document.addEventListener("click",event=>{
   const heart=event.target.closest("[data-wishlist]");
