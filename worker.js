@@ -994,7 +994,7 @@ export default {
         const body=await request.json();
         const ticketNumber=String(body.ticketNumber||"").trim().toUpperCase().slice(0,20);
         const email=String(body.email||"").trim().toLowerCase().slice(0,160);
-        if(!/^RVH[A-Z0-9]{6,12}$/.test(ticketNumber)||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){
+        if(!/^RVH[A-Z0-9]{6,12}$/.test(ticketNumber)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
           return json({success:false,message:"Enter a valid ticket number and email address."},400);
         }
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS support_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_number TEXT NOT NULL UNIQUE, customer_name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, order_number TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
