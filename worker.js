@@ -828,7 +828,8 @@ async function adminRoutes(request,env,url) {
     if(method==="GET" && path==="/api/admin/analytics"){
       await ensureOrderUpdateColumns(db);
       await ensureCollectionTable(db);
-      const [summary,topProducts,recentOrders,collections,lowStock]=await Promise.all([
+      const indiaDayStart="datetime('now','+5 hours','+30 minutes','start of day','-5 hours','-30 minutes')";
+      const [summary,topProducts,recentOrders,collections,lowStock,dailyReport]=await Promise.all([
         db.prepare(`SELECT COUNT(*) AS totalOrders,
           SUM(CASE WHEN status='Delivered' THEN 1 ELSE 0 END) AS deliveredOrders,
           SUM(CASE WHEN status IN ('New','Confirmed') THEN 1 ELSE 0 END) AS pendingOrders,
@@ -846,9 +847,10 @@ async function adminRoutes(request,env,url) {
           GROUP BY product_id,product_name ORDER BY units_sold DESC LIMIT 5`).all(),
         db.prepare("SELECT order_number,customer_name,total,status,created_at FROM orders ORDER BY created_at DESC LIMIT 8").all(),
         db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status IN ('Pending','New') THEN 1 ELSE 0 END) AS pending FROM collection_requests").first(),
-        db.prepare("SELECT id,name,stock,category FROM products WHERE active=1 AND stock<=5 ORDER BY stock ASC,name ASC LIMIT 100").all()
+        db.prepare("SELECT id,name,stock,category FROM products WHERE active=1 AND stock<=5 ORDER BY stock ASC,name ASC LIMIT 100").all(),
+        db.prepare("SELECT COUNT(*) AS ordersToday, COALESCE(SUM(CASE WHEN status='Delivered' THEN total ELSE 0 END),0) AS deliveredSalesToday, COALESCE(SUM(CASE WHEN payment_status='Paid' THEN total ELSE 0 END),0) AS paidOrdersValueToday, SUM(CASE WHEN status IN ('New','Confirmed','Processing','Shipped') THEN 1 ELSE 0 END) AS activeOrdersToday FROM orders WHERE datetime(created_at)>="+indiaDayStart).first()
       ]);
-      return adminJson({success:true,summary:summary||{},topProducts:topProducts.results||[],recentOrders:recentOrders.results||[],collections:collections||{},lowStockProducts:lowStock.results||[],lowStockThreshold:5});
+      return adminJson({success:true,summary:summary||{},dailyReport:dailyReport||{},topProducts:topProducts.results||[],recentOrders:recentOrders.results||[],collections:collections||{},lowStockProducts:lowStock.results||[],lowStockThreshold:5});
     }
     if(method==="GET" && path==="/api/admin/support"){
       await ensureSupportRequestsTable(db);
