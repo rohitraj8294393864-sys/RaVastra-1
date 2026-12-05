@@ -17,7 +17,7 @@
 </section>
 <section id="dashboard" hidden>
 <div class="welcome"><div><p class="eyebrow">RAVASTRA STORE MANAGEMENT</p><h1>Dashboard</h1><p>Manage catalogue and customer orders.</p></div><button id="refresh">Refresh data</button></div>
-<nav class="tabs"><button data-tab="analytics" class="selected">Analytics</button><button data-tab="products">Products</button><button data-tab="orders">Orders</button><button data-tab="collections">Give Waste requests</button><button data-tab="coupons">Coupons</button><button data-tab="referrals">Referrals</button></nav>
+<nav class="tabs"><button data-tab="analytics" class="selected">Analytics</button><button data-tab="products">Products</button><button data-tab="orders">Orders</button><button data-tab="collections">Give Waste requests</button><button data-tab="coupons">Coupons</button><button data-tab="referrals">Referrals</button><button data-tab="returns">Returns</button></nav>
 <section id="analyticsSection" class="panel"><h2>Store analytics</h2><p>Live overview of orders, delivered revenue and product performance.</p><div id="analyticsSummary" class="analytics-grid"></div><div class="analytics-columns"><div><h3>Top-selling products</h3><div id="analyticsTopProducts" class="table-wrap"></div></div><div><h3>Recent orders</h3><div id="analyticsRecentOrders" class="table-wrap"></div></div></div><div class="analytics-low-stock"><h3>Low stock alerts <small>Alert when stock is 5 or fewer</small></h3><div id="analyticsLowStock" class="table-wrap"></div></div><p id="analyticsMessage" class="message" aria-live="polite"></p></section>
 <section id="productsSection" class="panel" hidden>
 <h2>Products</h2><form id="productForm" class="product-form">
@@ -44,7 +44,7 @@
 <div class="actions wide"><button type="submit" id="saveCoupon">Create coupon</button><button type="button" class="secondary" id="clearCoupon">Clear form</button></div>
 </form><p id="couponMessage" class="message" aria-live="polite"></p><div id="couponList" class="table-wrap"></div>
 </section>
-<section id="referralsSection" class="panel" hidden><h2>Customer referrals</h2><p>Track first-order referral discounts and rewards. Customer sees UP TO 1500 points; actual referral reward is 500 points (₹50) after the referred first order is Delivered.</p><div id="referralSummary" class="analytics-grid"></div><p id="referralMessage" class="message" aria-live="polite"></p><div id="referralList" class="table-wrap"></div></section>
+<section id="referralsSection" class="panel" hidden><h2>Customer referrals</h2><p>Track first-order referral discounts and rewards. Customer sees UP TO 1500 points; actual referral reward is 500 points (₹50) after the referred first order is Delivered.</p><div id="referralSummary" class="analytics-grid"></div><p id="referralMessage" class="message" aria-live="polite"></p><div id="referralList" class="table-wrap"></div></section><section id="returnsSection" class="panel" hidden><h2>Return &amp; Exchange Requests</h2><p>Review customer requests and update their status. Any refund or replacement must be handled by the RaVastra team separately.</p><p id="returnMessage" class="message" aria-live="polite"></p><div id="returnList" class="table-wrap"></div></section>
 </section>
 </main>
 <footer>RaVastra • Private administration</footer>
