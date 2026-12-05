@@ -74,6 +74,9 @@ async function createProductReview(db, body) {
   return json({success:true,message:"Thank you! Your rating has been submitted.",average:Number(summary?.average||0),count:Number(summary?.count||0)},201);
 }
 
+async function ensureReturnRequestsTable(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS return_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL UNIQUE, order_number TEXT NOT NULL, customer_email TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Pending', admin_note TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
 async function ensureOrderUpdateColumns(db) {
   for (const [column,definition] of [["expected_delivery_date","TEXT"],["loyalty_points_earned","INTEGER NOT NULL DEFAULT 0"],["loyalty_points_redeemed","INTEGER NOT NULL DEFAULT 0"],["referral_code","TEXT"],["referral_discount","INTEGER NOT NULL DEFAULT 0"]]) {
     try { await db.prepare("ALTER TABLE orders ADD COLUMN "+column+" "+definition).run(); }
@@ -812,6 +815,23 @@ async function adminRoutes(request,env,url) {
       ]);
       return adminJson({success:true,summary:summary||{},topProducts:topProducts.results||[],recentOrders:recentOrders.results||[],collections:collections||{},lowStockProducts:lowStock.results||[],lowStockThreshold:5});
     }
+    if(method==="GET" && path==="/api/admin/returns"){
+      await ensureReturnRequestsTable(db);
+      const r=await db.prepare("SELECT id,order_id,order_number,customer_email,reason,status,admin_note,created_at,updated_at FROM return_requests ORDER BY created_at DESC LIMIT 300").all();
+      return adminJson({success:true,requests:r.results||[]});
+    }
+    const returnMatch=path.match(/^\\/api\\/admin\\/returns\\/(\\d+)$/);
+    if(returnMatch && method==="PATCH"){
+      await ensureReturnRequestsTable(db);
+      const body=await request.json();
+      const status=String(body.status||"");
+      const note=String(body.adminNote||"").trim().slice(0,500);
+      if(!["Pending","Approved","Rejected","Completed"].includes(status)) return adminJson({success:false,message:"Invalid return request status."},400);
+      const id=Number(returnMatch[1]);
+      const r=await db.prepare("UPDATE return_requests SET status=?,admin_note=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,note,id).run();
+      if(!r.meta?.changes) return adminJson({success:false,message:"Return request not found."},404);
+      return adminJson({success:true,message:"Return request updated."});
+    }
     if(method==="GET" && path==="/api/admin/orders"){
       await ensureOrderUpdateColumns(db);
       const r=await db.prepare("SELECT o.*, (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS item_count FROM orders o ORDER BY o.created_at DESC LIMIT 200").all();
@@ -1004,6 +1024,24 @@ export default {
         return json({success:true,message:"Profile saved successfully.",profile:{fullName,phone,address,city,state,pincode}});
       }
 
+      if (request.method === "POST" && path === "/api/customer/returns") {
+        await ensureReturnRequestsTable(env.DB);
+        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const session=await getLoyaltySession(env.DB,token);
+        if(!session) return json({success:false,message:"Please log in again to request a return."},401);
+        const body=await request.json();
+        const orderId=Number(body.orderId);
+        const reason=String(body.reason||"").trim();
+        if(!Number.isInteger(orderId)||orderId<1||reason.length<5||reason.length>500) return json({success:false,message:"Select an order and enter a reason (5–500 characters)."},400);
+        const order=await env.DB.prepare("SELECT id,order_number,status FROM orders WHERE id=? AND LOWER(email)=?").bind(orderId,session.email).first();
+        if(!order) return json({success:false,message:"Order not found in your account."},404);
+        if(order.status!=="Delivered") return json({success:false,message:"Return or exchange requests are available after delivery."},400);
+        const existing=await env.DB.prepare("SELECT id FROM return_requests WHERE order_id=?").bind(orderId).first();
+        if(existing) return json({success:false,message:"A return or exchange request already exists for this order."},409);
+        await env.DB.prepare("INSERT INTO return_requests(order_id,order_number,customer_email,reason,status) VALUES(?,?,?,?,'Pending')").bind(orderId,order.order_number,session.email,reason).run();
+        return json({success:true,message:"Your return or exchange request has been submitted. Our team will review it shortly."},201);
+      }
+
       if (request.method === "GET" && path === "/api/customer/account") {
         await ensureOrderUpdateColumns(env.DB);
         await ensureLoyaltyTables(env.DB);
@@ -1023,7 +1061,7 @@ export default {
         const referralCode=await getOrCreateReferralCode(env.DB,email);
         const balance=await getLoyaltyBalance(env.DB,email);
         const referralSummary=await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN o.status='Delivered' THEN 100 ELSE 0 END),0) AS pointsEarned FROM referral_attributions ra LEFT JOIN orders o ON o.order_number=ra.order_number WHERE ra.referrer_email=?").bind(email).first();
-        const rows=await env.DB.prepare("SELECT id,order_number,status,total,created_at,expected_delivery_date,loyalty_points_earned,loyalty_points_redeemed,referral_discount FROM orders WHERE LOWER(email)=? ORDER BY created_at DESC LIMIT 30").bind(email).all();
+        const rows=await env.DB.prepare("SELECT o.id,o.order_number,o.status,o.total,o.created_at,o.expected_delivery_date,o.loyalty_points_earned,o.loyalty_points_redeemed,o.referral_discount,(SELECT rr.status FROM return_requests rr WHERE rr.order_id=o.id LIMIT 1) AS return_request_status FROM orders o WHERE LOWER(o.email)=? ORDER BY created_at DESC LIMIT 30").bind(email).all();
         const orders=[];
         for(const order of (rows.results||[])){
           const items=await env.DB.prepare("SELECT product_name,quantity,unit_price FROM order_items WHERE order_id=? ORDER BY id").bind(order.id).all();
