@@ -1077,6 +1077,22 @@ export default {
           referrals:rows.results||[]});
       }
 
+      if (request.method === "GET" && path === "/api/customer/orders") {
+        await ensureLoyaltyTables(env.DB);
+        await ensureOrderUpdateColumns(env.DB);
+        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const session=await getLoyaltySession(env.DB,token);
+        if(!session) return json({success:false,message:"Please verify your email with OTP again."},401);
+        const rows=await env.DB.prepare("SELECT id,order_number,status,total,created_at,expected_delivery_date,loyalty_points_earned,loyalty_points_redeemed,referral_discount,customer_name,phone,address,city,state,pincode FROM orders WHERE LOWER(email)=? ORDER BY created_at DESC LIMIT 50").bind(session.email).all();
+        const orders=[];
+        for(const order of (rows.results||[])){
+          const items=await env.DB.prepare("SELECT product_id,product_name,quantity,unit_price FROM order_items WHERE order_id=? ORDER BY id").bind(order.id).all();
+          orders.push({...order,items:items.results||[]});
+        }
+        const totalSpent=orders.reduce((sum,order)=>sum+Number(order.total||0),0);
+        return json({success:true,email:session.email,orders,summary:{totalOrders:orders.length,totalSpent,delivered:orders.filter(o=>o.status==="Delivered").length,pending:orders.filter(o=>!["Delivered","Cancelled"].includes(o.status)).length},profile:orders[0]?{fullName:orders[0].customer_name||"",phone:orders[0].phone||"",address:orders[0].address||"",city:orders[0].city||"",state:orders[0].state||"",pincode:orders[0].pincode||{}}:null});
+      }
+
       if (request.method === "GET" && path === "/api/customer/account") {
         await ensureOrderUpdateColumns(env.DB);
         await ensureLoyaltyTables(env.DB);
