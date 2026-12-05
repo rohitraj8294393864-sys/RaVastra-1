@@ -844,9 +844,34 @@ async function adminRoutes(request,env,url) {
       const body=await request.json(),status=String(body.status||"");
       const note=String(body.adminNote||"").trim().slice(0,1000);
       if(!["Open","In Progress","Resolved"].includes(status)) return adminJson({success:false,message:"Invalid support ticket status."},400);
-      const r=await db.prepare("UPDATE support_requests SET status=?,admin_note=? WHERE id=?").bind(status,note,Number(supportMatch[1])).run();
+      const id=Number(supportMatch[1]);
+      const ticket=await db.prepare("SELECT ticket_number,customer_name,email,topic,status FROM support_requests WHERE id=?").bind(id).first();
+      if(!ticket) return adminJson({success:false,message:"Support ticket not found."},404);
+      const r=await db.prepare("UPDATE support_requests SET status=?,admin_note=? WHERE id=?").bind(status,note,id).run();
       if(!r.meta?.changes) return adminJson({success:false,message:"Support ticket not found."},404);
-      return adminJson({success:true,message:"Support ticket updated."});
+      let emailNotificationSent=false,emailNotificationError="";
+      if(status==="Resolved" && ticket.status!=="Resolved"){
+        const subject="Your RaVastra support ticket has been resolved — "+ticket.ticket_number;
+        const message=[
+          "Namaste "+(ticket.customer_name||"Customer")+",",
+          "",
+          "We are happy to inform you that your RaVastra support request has been marked as Resolved.",
+          "",
+          "Ticket Number: "+ticket.ticket_number,
+          "Topic: "+ticket.topic,
+          "",
+          "Thank you for contacting RaVastra Support.",
+          "If you still need help, please submit a new support request through our Customer Support Centre.",
+          "",
+          "Regards,",
+          "RaVastra Support Team"
+        ].join("\n");
+        const emailResult=await sendCustomerEmail(env,ticket.email,subject,message);
+        emailNotificationSent=emailResult.sent;
+        emailNotificationError=emailResult.error;
+        if(!emailResult.sent) console.error("SUPPORT_RESOLVED_EMAIL_FAILED",ticket.ticket_number,emailResult.error);
+      }
+      return adminJson({success:true,message:"Support ticket updated.",emailNotificationSent,emailNotificationError});
     }
     if(method==="GET" && path==="/api/admin/returns"){
       await ensureReturnRequestsTable(db);
