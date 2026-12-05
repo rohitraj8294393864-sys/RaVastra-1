@@ -534,3 +534,37 @@ body.no-scroll { overflow: hidden; }
 @media(max-width:520px){.loyalty-otp-row{align-items:stretch}.loyalty-otp-row input{flex:1;min-width:110px}.loyalty-otp-row button{font-size:11px;padding:8px}.loyalty-redeem-row input{max-width:130px}}
 
 #headerLogout[hidden]{display:none!important}
+
+
+/* Highlight the Give Waste and Refer & Earn actions in the main navigation */
+.premium-nav .nav-give-waste,
+.premium-nav .nav-referral{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 17px;border-radius:24px;font-size:13px;font-weight:800;
+  text-decoration:none;box-shadow:0 3px 10px #0002;
+}
+.premium-nav .nav-give-waste{
+  color:#173d32;background:#ffe7a3;border:2px solid #fff1c7;
+}
+.premium-nav .nav-give-waste:hover{color:#173d32;background:#fff0c2;transform:translateY(-1px)}
+.premium-nav .nav-referral{
+  color:#781b2b;background:#fff;border:2px solid #f0d6a2;
+}
+.premium-nav .nav-referral:hover{color:#781b2b;background:#fff6df;transform:translateY(-1px)}
+.collection-section.section-wrap{
+  border:2px solid #d4a34e;border-radius:18px;
+  background:linear-gradient(135deg,#fff9e9 0%,#fff 62%);
+  box-shadow:0 10px 30px #7a4a1715;
+}
+.collection-copy .eyebrow{
+  display:inline-block;background:#781b2b;color:#fff;padding:8px 14px;
+  border-radius:20px;font-weight:800;letter-spacing:.08em;
+}
+.collection-copy h2{color:#68172a}
+@media(max-width:680px){
+  .premium-nav .nav-give-waste,.premium-nav .nav-referral{
+    width:100%;justify-content:flex-start;padding:13px 15px;margin:5px 0;
+    font-size:14px;border-radius:12px;
+  }
+  .collection-section.section-wrap{margin-left:3%;margin-right:3%;padding:24px 5%;border-radius:14px}
+}
