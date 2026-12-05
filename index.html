@@ -19,7 +19,7 @@
 .home-account-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.home-account-stat{padding:16px;background:#fff;border:1px solid #eee0da;border-radius:10px}.home-account-stat small{display:block;color:#806c67}.home-account-stat strong{display:block;color:#781b2b;font-size:23px;margin-top:5px}
 .home-account-profile{padding:17px;background:#fff;border:1px solid #eee0da;border-radius:10px;margin-bottom:18px;font-size:13px;color:#65504c}.home-account-profile strong{color:#3c2925}.home-account-order-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 12px}.home-account-order-heading h3{margin:0;color:#781b2b}.home-account-order-heading input{max-width:320px}
 .home-account-order{padding:18px;background:#fff;border:1px solid #eee0da;border-radius:12px;margin:12px 0}.home-account-order-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;border-bottom:1px solid #eee0da;padding-bottom:12px}.home-account-order-top small{display:block;color:#806c67;font-size:10px}.home-account-order-top strong{font-size:13px}.home-account-order-status{margin:13px 0;color:#781b2b}.home-account-order-items{list-style:none;padding:0;margin:10px 0}.home-account-order-items li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f3ece8;font-size:13px}.home-account-order-meta{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#75645e;margin-top:10px}
-@media(max-width:650px){.home-account-login{grid-template-columns:1fr}.home-account-stats{grid-template-columns:1fr}.home-account-welcome,.home-account-order-heading{align-items:stretch;flex-direction:column}.home-account-order-heading input{max-width:none}}
+.home-account-login-hidden{display:none!important}.home-account-edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}.home-account-edit label{display:grid;gap:6px;font-size:13px;color:#65504c}.home-account-edit input,.home-account-edit textarea{width:100%;min-height:42px;border:1px solid #dfd1cc;border-radius:7px;padding:10px;font:14px var(--sans)}.home-account-edit .full{grid-column:1/-1}.home-account-edit button{justify-self:start}.home-account-edit-message{font-size:13px;color:#781b2b;margin:0}@media(max-width:650px){.home-account-edit{grid-template-columns:1fr}.home-account-edit .full{grid-column:auto}.home-account-login{grid-template-columns:1fr}.home-account-stats{grid-template-columns:1fr}.home-account-welcome,.home-account-order-heading{align-items:stretch;flex-direction:column}.home-account-order-heading input{max-width:none}}
   </style>
 
 </head>
@@ -161,6 +161,16 @@
         <div class="home-account-welcome"><div><p class="eyebrow">WELCOME BACK</p><h3 id="homeAccountName">Your RaVastra account</h3><p id="homeAccountEmailLabel"></p></div><button class="secondary-button" id="homeAccountLogout" type="button">Logout</button></div>
         <div class="home-account-stats" id="homeAccountStats"></div>
         <div class="home-account-profile" id="homeAccountProfile"></div>
+        <form class="home-account-edit" id="homeAccountProfileForm">
+          <label>Customer name<input id="homeProfileName" name="fullName" required minlength="2" maxlength="100" autocomplete="name"></label>
+          <label>Phone number<input id="homeProfilePhone" name="phone" required type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel"></label>
+          <label class="full">Delivery address<textarea id="homeProfileAddress" name="address" required minlength="5" maxlength="300" rows="2" autocomplete="street-address"></textarea></label>
+          <label>City<input id="homeProfileCity" name="city" required minlength="2" maxlength="80" autocomplete="address-level2"></label>
+          <label>State<input id="homeProfileState" name="state" required minlength="2" maxlength="80" autocomplete="address-level1"></label>
+          <label>PIN code<input id="homeProfilePincode" name="pincode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="postal-code"></label>
+          <button class="primary-button" type="submit">Save profile & address</button>
+          <p class="home-account-edit-message full" id="homeProfileMessage" aria-live="polite"></p>
+        </form>
         <div class="home-account-order-heading"><h3>Your Orders</h3><input id="homeAccountSearch" type="search" placeholder="Search order number or product"></div>
         <div id="homeAccountOrderList" class="home-account-order-list"></div>
       </div>
