@@ -339,7 +339,7 @@ function showCheckout(){
           <p id="loyaltyMessage" class="form-message" aria-live="polite">Verify your email to check and redeem available points.</p>
           <p id="myReferralCode" class="form-message" aria-live="polite"></p>
           <label>Referral code (new customers only)<input id="referralCodeInput" name="referralCode" maxlength="20" autocomplete="off" placeholder="Enter friend's referral code"></label>
-          <small>First order ₹300+: get 10% off, up to ₹100. Your friend earns 100 points after delivery.</small>
+          <small>UP TO 50% OFF for your friend! Actual referral discount: 15% on their first order (minimum ₹300). You get UP TO 1500 points; actual reward: 500 points (₹50) after their order is Delivered.</small>
           <div class="loyalty-redeem-row" id="loyaltyRedeemRow" hidden><label>Points to redeem<input id="loyaltyPointsInput" type="number" min="0" step="1" value="0"></label><button type="button" class="secondary-button" id="applyLoyaltyPoints">Apply points</button></div>
         </div>
         <div class="checkout-line" id="loyaltyDiscountLine" hidden><span>Loyalty points discount</span><strong id="loyaltyDiscountValue"></strong></div>
