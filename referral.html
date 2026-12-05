@@ -73,7 +73,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 <script>
 document.addEventListener("DOMContentLoaded",function(){
- const token=sessionStorage.getItem("ravastra-customer-session")||"";
+ const token=localStorage.getItem("ravastra-customer-session")||sessionStorage.getItem("ravastra-customer-session")||"";
  const status=document.getElementById("refShareStatus");
  const content=document.getElementById("refShareContent");
  const login=document.getElementById("refShareLogin");
@@ -101,7 +101,10 @@ document.addEventListener("DOMContentLoaded",function(){
      try{await navigator.clipboard.writeText(link);copyButton.textContent="Copied!";}
      catch(e){field.select();document.execCommand("copy");copyButton.textContent="Copied!";}
    };
-   const whatsappButton=document.getElementById("refPageWhatsApp");\n   whatsappButton.onclick=function(){const message="Join me on RaVastra! Discover beautiful products and explore our special welcome offer. Use my referral code: "+code+" — "+link;window.open("https://wa.me/?text="+encodeURIComponent(message),"_blank","noopener");};\n   document.getElementById("refPageDownloadQr").onclick=function(){const image=qr.querySelector("img");const canvas=qr.querySelector("canvas");const source=image&&image.src?image.src:(canvas?canvas.toDataURL("image/png"):"");if(!source){alert("QR code is not ready yet. Please try again.");return;}const a=document.createElement("a");a.href=source;a.download="RaVastra-Referral-QR.png";a.click();};\n   shareButton.onclick=async function(){
+   const whatsappButton=document.getElementById("refPageWhatsApp");
+   whatsappButton.onclick=function(){const message="Join me on RaVastra! Discover beautiful products and explore our special welcome offer. Use my referral code: "+code+" — "+link;window.open("https://wa.me/?text="+encodeURIComponent(message),"_blank","noopener");};
+   document.getElementById("refPageDownloadQr").onclick=function(){const image=qr.querySelector("img");const canvas=qr.querySelector("canvas");const source=image&&image.src?image.src:(canvas?canvas.toDataURL("image/png"):"");if(!source){alert("QR code is not ready yet. Please try again.");return;}const a=document.createElement("a");a.href=source;a.download="RaVastra-Referral-QR.png";a.click();};
+   shareButton.onclick=async function(){
      const message="Join me on RaVastra! Discover beautiful conscious-living products and explore our special welcome offer. Use my referral code: "+code+" — "+link;
      try{
        if(navigator.share) await navigator.share({title:"RaVastra — Refer & Earn",text:message,url:link});
@@ -114,6 +117,6 @@ document.addEventListener("DOMContentLoaded",function(){
  fetch("/api/customer/referral",{headers:{Authorization:"Bearer "+token}})
    .then(async response=>{const data=await response.json();if(!response.ok){const error=new Error(data.message||"Could not load referral details.");error.status=response.status;throw error;}return data;})
    .then(data=>{if(data.referralCode)showShare(data.referralCode);else{status.textContent="Your referral code is not ready yet. Please refresh this page.";}})
-   .catch(error=>{if(error.status===401){sessionStorage.removeItem("ravastra-customer-session");showLogin("Your login session has expired. Please login again.");}else{status.textContent="We could not load your referral details right now. Please refresh the page; you do not need to log in again.";}});
+   .catch(error=>{if(error.status===401){localStorage.removeItem("ravastra-customer-session");sessionStorage.removeItem("ravastra-customer-session");showLogin("Your login session has expired. Please login again.");}else{status.textContent="We could not load your referral details right now. Please refresh the page; you do not need to log in again.";}});
 });
 </script></body></html>
