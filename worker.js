@@ -74,6 +74,9 @@ async function createProductReview(db, body) {
   return json({success:true,message:"Thank you! Your rating has been submitted.",average:Number(summary?.average||0),count:Number(summary?.count||0)},201);
 }
 
+async function ensureOrderCancellationTable(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS order_cancellations (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL UNIQUE, order_number TEXT NOT NULL, customer_email TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
 async function ensureReturnRequestsTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS return_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL UNIQUE, order_number TEXT NOT NULL, customer_email TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Pending', admin_note TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
 }
@@ -844,7 +847,7 @@ async function adminRoutes(request,env,url) {
     }
     if(method==="GET" && path==="/api/admin/orders"){
       await ensureOrderUpdateColumns(db);
-      const r=await db.prepare("SELECT o.*, (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS item_count FROM orders o ORDER BY o.created_at DESC LIMIT 200").all();
+      const r=await db.prepare("SELECT o.*, (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS item_count, (SELECT reason FROM order_cancellations c WHERE c.order_id=o.id LIMIT 1) AS cancellation_reason FROM orders o ORDER BY o.created_at DESC LIMIT 200").all();
       return adminJson({success:true,orders:r.results||[]});
     }
     const orderMatch=path.match(/^\/api\/admin\/orders\/(\d+)$/);
@@ -1077,13 +1080,36 @@ export default {
           referrals:rows.results||[]});
       }
 
+      if (request.method === "POST" && /^\/api\/customer\/orders\/\d+\/cancel$/.test(path)) {
+        await ensureOrderUpdateColumns(env.DB);
+        await ensureOrderCancellationTable(env.DB);
+        const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+        const session=await getLoyaltySession(env.DB,token);
+        if(!session) return json({success:false,message:"Please verify your email with OTP again."},401);
+        const match=path.match(/^\/api\/customer\/orders\/(\d+)\/cancel$/);
+        const orderId=Number(match[1]);
+        const body=await request.json().catch(()=>({}));
+        const reason=String(body.reason||"").trim().slice(0,300);
+        if(reason.length<3) return json({success:false,message:"Please enter a cancellation reason."},400);
+        const order=await env.DB.prepare("SELECT id,order_number,customer_name,email,status FROM orders WHERE id=? AND LOWER(email)=?").bind(orderId,session.email).first();
+        if(!order) return json({success:false,message:"Order not found in your account."},404);
+        if(!["New","Confirmed"].includes(String(order.status))) return json({success:false,message:"This order can no longer be cancelled. Please contact RaVastra support."},400);
+        const prior=await env.DB.prepare("SELECT id FROM order_cancellations WHERE order_id=?").bind(orderId).first();
+        if(prior) return json({success:false,message:"A cancellation request already exists for this order."},409);
+        await env.DB.prepare("INSERT INTO order_cancellations(order_id,order_number,customer_email,reason) VALUES(?,?,?,?)").bind(orderId,order.order_number,session.email,reason).run();
+        const updated=await env.DB.prepare("UPDATE orders SET status='Cancelled' WHERE id=? AND status IN ('New','Confirmed')").bind(orderId).run();
+        if(!Number(updated.meta?.changes||0)) return json({success:false,message:"Order status changed. Refresh your orders and try again."},409);
+        const mail=await sendCustomerEmail(env,session.email,"RaVastra: Order cancelled — "+order.order_number,["Namaste "+(order.customer_name||"RaVastra customer")+",","","Your order has been cancelled successfully as requested.","Order number: "+order.order_number,"Cancellation reason: "+reason,"","RaVastra Team"].join("\n"));
+        return json({success:true,message:"Your order has been cancelled.",emailNotificationSent:mail.sent,emailNotificationError:mail.error});
+      }
+
       if (request.method === "GET" && path === "/api/customer/orders") {
         await ensureLoyaltyTables(env.DB);
         await ensureOrderUpdateColumns(env.DB);
         const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const session=await getLoyaltySession(env.DB,token);
         if(!session) return json({success:false,message:"Please verify your email with OTP again."},401);
-        const rows=await env.DB.prepare("SELECT id,order_number,status,total,created_at,expected_delivery_date,loyalty_points_earned,loyalty_points_redeemed,referral_discount,customer_name,phone,address,city,state,pincode FROM orders WHERE LOWER(email)=? ORDER BY created_at DESC LIMIT 50").bind(session.email).all();
+        const rows=await env.DB.prepare("SELECT id,order_number,status,total,created_at,expected_delivery_date,loyalty_points_earned,loyalty_points_redeemed,referral_discount,customer_name,phone,address,city,state,pincode,(SELECT reason FROM order_cancellations c WHERE c.order_id=orders.id LIMIT 1) AS cancellation_reason FROM orders WHERE LOWER(email)=? ORDER BY created_at DESC LIMIT 50").bind(session.email).all();
         const orders=[];
         for(const order of (rows.results||[])){
           const items=await env.DB.prepare("SELECT product_id,product_name,quantity,unit_price FROM order_items WHERE order_id=? ORDER BY id").bind(order.id).all();
