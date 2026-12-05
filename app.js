@@ -331,7 +331,7 @@ function showCheckout(){
       <form id="checkoutForm" class="checkout-form">
         <label>Full name<input name="name" required maxlength="100" autocomplete="name" placeholder="Your full name"></label>
         <label>Mobile number<input name="phone" required type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel" placeholder="10-digit mobile number"></label>
-        <label>Email (optional)<input name="email" id="checkoutEmail" type="email" maxlength="150" autocomplete="email" placeholder="you@example.com"></label>
+        <label>Email (optional)<input name="email" id="checkoutEmail" type="email" maxlength="150" autocomplete="email" placeholder="you@example.com" required></label>
         <div class="loyalty-checkout checkout-wide">
           <strong>RaVastra Rewards</strong>
           <p>Earn 1 point for every ₹100 after your order is delivered. Redeem 100 points for ₹10 off.</p>
