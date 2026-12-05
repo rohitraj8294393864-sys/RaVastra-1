@@ -431,7 +431,7 @@ async function createOrder(env, body) {
     const prior=await db.prepare("SELECT order_number FROM orders WHERE lower(email)=? LIMIT 1").bind(buyerEmail).first();
     const used=await db.prepare("SELECT order_number FROM referral_attributions WHERE referred_email=?").bind(buyerEmail).first();
     if(prior || used) return json({success:false,message:"Referral discount is only for a customer's first order."},400);
-    referralDiscount=Math.min(100,Math.floor(subtotal*0.10));
+    referralDiscount=Math.floor(subtotal*0.15);
   }
   const pointsToRedeem=Number(body.loyaltyPointsToRedeem||0);
   let loyaltyEmail="";
@@ -836,11 +836,11 @@ async function adminRoutes(request,env,url) {
       if(status==="Delivered"){
         const referred=await db.prepare("SELECT a.referrer_email,o.id FROM referral_attributions a JOIN orders o ON o.order_number=a.order_number WHERE a.order_number=?").bind(existing.order_number).first();
         if(referred?.referrer_email){
-          const referralEarn=await db.prepare("INSERT OR IGNORE INTO loyalty_ledger(email,points,type,reference) VALUES(?,100,'referral',?)").bind(referred.referrer_email,"referral:"+referred.id).run();
+          const referralEarn=await db.prepare("INSERT OR IGNORE INTO loyalty_ledger(email,points,type,reference) VALUES(?,500,'referral',?)").bind(referred.referrer_email,"referral:"+referred.id).run();
           if(Number(referralEarn.meta?.changes||0)>0){
             const referrerBalance=await getLoyaltyBalance(db,referred.referrer_email);
             const owner=await db.prepare("SELECT customer_name FROM orders WHERE lower(email)=? ORDER BY created_at ASC LIMIT 1").bind(referred.referrer_email).first();
-            const referralMail=await sendCustomerEmail(env,referred.referrer_email,"RaVastra Referral Reward: 100 points earned",["Namaste "+(owner?.customer_name||"RaVastra customer")+",","","Your referral has completed a Delivered order.","You earned 100 bonus loyalty points (₹10 value).","Your current points balance is "+referrerBalance+".","Thank you for inviting someone to RaVastra!","","RaVastra Team"].join("\n"));
+            const referralMail=await sendCustomerEmail(env,referred.referrer_email,"RaVastra Referral Reward: 500 points earned",["Namaste "+(owner?.customer_name||"RaVastra customer")+",","","Your referral has completed a Delivered order.","You earned 500 bonus loyalty points (₹50 value).","Your current points balance is "+referrerBalance+".","Thank you for inviting someone to RaVastra!","","RaVastra Team"].join("\n"));
             if(!referralMail.sent) console.error("REFERRAL_REWARD_EMAIL_FAILED",referralMail.error);
           }
         }
