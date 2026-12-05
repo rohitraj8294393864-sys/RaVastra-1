@@ -74,6 +74,11 @@ async function createProductReview(db, body) {
   return json({success:true,message:"Thank you! Your rating has been submitted.",average:Number(summary?.average||0),count:Number(summary?.count||0)},201);
 }
 
+async function ensureSupportRequestsTable(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS support_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_number TEXT NOT NULL UNIQUE, customer_name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, order_number TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  try { await db.prepare("ALTER TABLE support_requests ADD COLUMN admin_note TEXT").run(); }
+  catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
+}
 async function ensureOrderCancellationTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS order_cancellations (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL UNIQUE, order_number TEXT NOT NULL, customer_email TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
 }
@@ -827,6 +832,21 @@ async function adminRoutes(request,env,url) {
         db.prepare("SELECT id,name,stock,category FROM products WHERE active=1 AND stock<=5 ORDER BY stock ASC,name ASC LIMIT 100").all()
       ]);
       return adminJson({success:true,summary:summary||{},topProducts:topProducts.results||[],recentOrders:recentOrders.results||[],collections:collections||{},lowStockProducts:lowStock.results||[],lowStockThreshold:5});
+    }
+    if(method==="GET" && path==="/api/admin/support"){
+      await ensureSupportRequestsTable(db);
+      const r=await db.prepare("SELECT id,ticket_number,customer_name,email,phone,order_number,topic,message,status,admin_note,created_at FROM support_requests ORDER BY CASE status WHEN 'Open' THEN 0 WHEN 'In Progress' THEN 1 ELSE 2 END,created_at DESC LIMIT 500").all();
+      return adminJson({success:true,tickets:r.results||[]});
+    }
+    const supportMatch=path.match(/^\/api\/admin\/support\/(\d+)$/);
+    if(supportMatch && method==="PATCH"){
+      await ensureSupportRequestsTable(db);
+      const body=await request.json(),status=String(body.status||"");
+      const note=String(body.adminNote||"").trim().slice(0,1000);
+      if(!["Open","In Progress","Resolved"].includes(status)) return adminJson({success:false,message:"Invalid support ticket status."},400);
+      const r=await db.prepare("UPDATE support_requests SET status=?,admin_note=? WHERE id=?").bind(status,note,Number(supportMatch[1])).run();
+      if(!r.meta?.changes) return adminJson({success:false,message:"Support ticket not found."},404);
+      return adminJson({success:true,message:"Support ticket updated."});
     }
     if(method==="GET" && path==="/api/admin/returns"){
       await ensureReturnRequestsTable(db);
