@@ -7,7 +7,7 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=O
 $('#setupForm').addEventListener('submit',async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.currentTarget));try{await api('/setup',{method:'POST',body:JSON.stringify(b)});msg('#setupMessage','Admin created. Now sign in above. Remove ADMIN_SETUP_SECRET from Cloudflare after setup.');e.currentTarget.reset();}catch(x){msg('#setupMessage',x.message);}});
 $('#logout').addEventListener('click',async()=>{try{await api('/logout',{method:'POST'});}finally{location.reload();}});
 $('#refresh').addEventListener('click',loadAll);
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',x===b));['analytics','products','orders','cancellations','collections','coupons','referrals','returns'].forEach(name=>$('#'+name+'Section').hidden=b.dataset.tab!==name);if(b.dataset.tab==='analytics')loadAnalytics();if(b.dataset.tab==='cancellations')loadCancellations();if(b.dataset.tab==='collections')loadCollections();if(b.dataset.tab==='coupons')loadCoupons();if(b.dataset.tab==='referrals')loadReferrals();if(b.dataset.tab==='returns')loadReturns();}));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',x===b));['analytics','products','orders','cancellations','support','collections','coupons','referrals','returns'].forEach(name=>$('#'+name+'Section').hidden=b.dataset.tab!==name);if(b.dataset.tab==='analytics')loadAnalytics();if(b.dataset.tab==='cancellations')loadCancellations();if(b.dataset.tab==='collections')loadCollections();if(b.dataset.tab==='coupons')loadCoupons();if(b.dataset.tab==='referrals')loadReferrals();if(b.dataset.tab==='returns')loadReturns();if(b.dataset.tab==='support')loadSupportTickets();}));
 let couponRows=[];
 function clearCouponForm(){const f=$('#couponForm');f.reset();f.elements.code.disabled=false;$('#saveCoupon').textContent='Create coupon';}
 $('#clearCoupon').addEventListener('click',clearCouponForm);
@@ -95,6 +95,19 @@ function renderCancellations(){
 $('#cancellationSearch')?.addEventListener('input',renderCancellations);
 async function loadCancellations(){try{const d=await api('/orders');cancellationRows=(d.orders||[]).filter(o=>String(o.status||'').toLowerCase()==='cancelled');renderCancellations();msg('#cancellationMessage','Cancellation records updated.');}catch(e){msg('#cancellationMessage','Could not load cancellations: '+e.message);}}
 
+
+let supportTicketRows=[];
+function renderSupportTickets(){
+ const q=($('#supportSearch')?.value||'').trim().toLowerCase(),filter=$('#supportStatusFilter')?.value||'';
+ const rows=supportTicketRows.filter(t=>(!filter||t.status===filter)&&[t.ticket_number,t.customer_name,t.email,t.phone,t.order_number,t.topic,t.message].some(v=>String(v||'').toLowerCase().includes(q)));
+ $('#supportSummary').innerHTML=[['All tickets',supportTicketRows.length],['Open',supportTicketRows.filter(t=>t.status==='Open').length],['In progress',supportTicketRows.filter(t=>t.status==='In Progress').length],['Resolved',supportTicketRows.filter(t=>t.status==='Resolved').length]].map(([label,value])=>'<div class="analytics-card"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
+ $('#supportTicketList').innerHTML=rows.length?'<table><thead><tr><th>Ticket / Date</th><th>Customer</th><th>Order</th><th>Topic &amp; message</th><th>Status / Internal note</th><th>Action</th></tr></thead><tbody>'+rows.map(t=>'<tr><td><strong>'+esc(t.ticket_number)+'</strong><small>'+esc(t.created_at)+'</small></td><td><strong>'+esc(t.customer_name)+'</strong><small><a href="mailto:'+esc(t.email)+'">'+esc(t.email)+'</a></small><small><a href="tel:'+esc(t.phone)+'">'+esc(t.phone)+'</a></small></td><td>'+esc(t.order_number||'—')+'</td><td><strong>'+esc(t.topic)+'</strong><p>'+esc(t.message)+'</p></td><td><select data-support-status="'+t.id+'">'+['Open','In Progress','Resolved'].map(s=>'<option '+(s===t.status?'selected':'')+'>'+s+'</option>').join('')+'</select><textarea data-support-note="'+t.id+'" rows="2" placeholder="Internal note (not shared with customer)">'+esc(t.admin_note||'')+'</textarea></td><td><button type="button" data-save-support="'+t.id+'">Save</button></td></tr>').join('')+'</tbody></table>':'<p>No support tickets match this filter.</p>';
+ rows.forEach(t=>{$('[data-save-support="'+t.id+'"]').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Saving...';try{const status=$('[data-support-status="'+t.id+'"]').value,adminNote=$('[data-support-note="'+t.id+'"]').value;const result=await api('/support/'+t.id,{method:'PATCH',body:JSON.stringify({status,adminNote})});msg('#supportMessage',result.message);await loadSupportTickets();}catch(err){msg('#supportMessage','Could not update ticket: '+err.message);}finally{b.disabled=false;b.textContent='Save';}});});
+}
+$('#supportSearch')?.addEventListener('input',renderSupportTickets);
+$('#supportStatusFilter')?.addEventListener('change',renderSupportTickets);
+async function loadSupportTickets(){try{const d=await api('/support');supportTicketRows=d.tickets||[];renderSupportTickets();msg('#supportMessage','Support tickets updated.');}catch(e){msg('#supportMessage','Could not load support tickets: '+e.message);}}
+
 async function loadReturns(){
   try{
     const d=await api('/returns'),rows=d.requests||[];
@@ -103,5 +116,5 @@ async function loadReturns(){
     msg('#returnMessage','Return requests updated.');
   }catch(e){msg('#returnMessage',e.message);}
 }
-async function loadAll(){await Promise.all([loadAnalytics(),loadProducts(),loadOrders(),loadCancellations(),loadCollections(),loadCoupons(),loadReturns()]);}
+async function loadAll(){await Promise.all([loadAnalytics(),loadProducts(),loadOrders(),loadCancellations(),loadSupportTickets(),loadCollections(),loadCoupons(),loadReturns()]);}
 checkSession();
