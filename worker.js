@@ -1009,6 +1009,7 @@ export default {
 
       if (request.method === "PUT" && path === "/api/customer/profile") {
         await ensureCustomerProfileTable(env.DB);
+        await ensureReturnRequestsTable(env.DB);
         const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const session=await getLoyaltySession(env.DB,token);
         if(!session) return json({success:false,message:"Your login has expired. Please verify your email again."},401);
