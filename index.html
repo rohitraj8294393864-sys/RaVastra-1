@@ -150,6 +150,16 @@
         <button class="primary-button" type="submit">Send collection request ↗</button>
         <p id="collectionMessage" class="form-message" aria-live="polite"></p>
       </form>
+      <div class="collection-track-card" style="max-width:680px;margin:28px auto 0;padding:22px;background:#fff;border:1px solid #dce8db;border-radius:14px">
+        <h3 style="color:#173d32;margin:0 0 8px">🔎 Track Your Give Waste Request</h3>
+        <p style="font-size:13px;color:#657066;line-height:1.6">Apna request ID aur wahi mobile number enter karein jo request submit karte waqt diya tha.</p>
+        <form id="collectionTrackForm" class="collection-form">
+          <label>Request ID<input name="requestNumber" required maxlength="20" placeholder="e.g. RC1760000000000"></label>
+          <label>Registered mobile number<input name="phone" required type="tel" inputmode="tel" placeholder="10-digit mobile number"></label>
+          <button class="primary-button" type="submit">Track Collection Request ↗</button>
+          <p id="collectionTrackMessage" class="form-message" aria-live="polite"></p>
+        </form>
+      </div>
     </section>
 
     <section class="home-account-section section-wrap" id="myAccountOrders">
@@ -220,6 +230,6 @@
     <div class="modal-panel"><button class="close-button modal-close" data-close-modal aria-label="Close product details">×</button><div id="productDetail"></div></div>
   </div>
 
-  <script src="app.js?v=20261205customeremailrequired1" defer></script>
+  <script src="app.js?v=20261206givewastetracking1" defer></script>
 </body>
 </html>
