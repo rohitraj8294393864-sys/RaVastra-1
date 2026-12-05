@@ -577,3 +577,13 @@ body.no-scroll { overflow: hidden; }
 .collection-guide-card p{margin:0;color:#68534d;font-size:12px;line-height:1.7}
 .collection-guide-note{font-size:11px!important;color:#806c67!important;line-height:1.7}
 @media(max-width:680px){.collection-guide-grid{grid-template-columns:1fr}.collection-guide-card{padding:13px}}
+
+/* Give Waste photo preview */
+.collection-photo-preview{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid #e5d4bd;border-radius:10px;background:#fffdf8}
+.collection-photo-preview[hidden]{display:none}
+.collection-photo-preview img{width:112px;height:96px;object-fit:cover;border-radius:8px;background:#f3eee8}
+.collection-photo-preview>div{display:grid;gap:5px;min-width:0}
+.collection-photo-preview strong{font-size:13px;color:#781b2b}
+.collection-photo-preview small{font-size:11px;color:#806c67;overflow-wrap:anywhere}
+.collection-photo-preview button{justify-self:start;border:1px solid #d9c7be;background:#fff;color:#781b2b;border-radius:16px;padding:6px 11px;font-size:11px;font-weight:700}
+@media(max-width:520px){.collection-photo-preview img{width:88px;height:84px}}
