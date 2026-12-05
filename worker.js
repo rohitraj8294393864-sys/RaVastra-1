@@ -78,7 +78,7 @@ async function ensureSupportRequestsTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS support_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_number TEXT NOT NULL UNIQUE, customer_name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, order_number TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   try { await db.prepare("ALTER TABLE support_requests ADD COLUMN admin_note TEXT").run(); }
   catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
-  for (const [column,definition] of [["admin_reply","TEXT"],["admin_reply_at","TEXT"],["priority","TEXT NOT NULL DEFAULT 'Medium'"]]) {
+  for (const [column,definition] of [["admin_reply","TEXT"],["admin_reply_at","TEXT"],["priority","TEXT NOT NULL DEFAULT 'Medium'"],["image_data","TEXT"],["image_type","TEXT"]]) {
     try { await db.prepare("ALTER TABLE support_requests ADD COLUMN "+column+" "+definition).run(); }
     catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
   }
@@ -856,7 +856,7 @@ async function adminRoutes(request,env,url) {
     }
     if(method==="GET" && path==="/api/admin/support"){
       await ensureSupportRequestsTable(db);
-      const r=await db.prepare("SELECT id,ticket_number,customer_name,email,phone,order_number,topic,message,status,priority,admin_note,admin_reply,admin_reply_at,created_at FROM support_requests ORDER BY CASE status WHEN 'Open' THEN 0 WHEN 'In Progress' THEN 1 ELSE 2 END,created_at DESC LIMIT 500").all();
+      const r=await db.prepare("SELECT id,ticket_number,customer_name,email,phone,order_number,topic,message,status,priority,admin_note,admin_reply,admin_reply_at,created_at,image_data,image_type FROM support_requests ORDER BY CASE status WHEN 'Open' THEN 0 WHEN 'In Progress' THEN 1 ELSE 2 END,created_at DESC LIMIT 500").all();
       return adminJson({success:true,tickets:r.results||[]});
     }
     const supportMatch=path.match(/^\/api\/admin\/support\/(\d+)$/);
@@ -1085,11 +1085,14 @@ export default {
         if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||! /^[6-9]\d{9}$/.test(phone)||topic.length<2||message.length<10){
           return json({success:false,message:"Please enter valid contact details and a message of at least 10 characters."},400);
         }
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS support_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_number TEXT NOT NULL UNIQUE, customer_name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, order_number TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+        await ensureSupportRequestsTable(env.DB);
+        const imageData=String(body.imageData||"").trim();
+        const imageType=String(body.imageType||"").trim().toLowerCase();
+        if(imageData && (!["image/jpeg","image/png","image/webp"].includes(imageType)||imageData.length>620000||!/^[A-Za-z0-9+/]+={0,2}$/.test(imageData))) return json({success:false,message:"Photo must be JPG, PNG or WEBP and within the upload limit."},400);
         const ticketNumber="RVH"+Date.now().toString().slice(-9);
-        await env.DB.prepare("INSERT INTO support_requests(ticket_number,customer_name,email,phone,order_number,topic,message) VALUES(?,?,?,?,?,?,?)").bind(ticketNumber,name,email,phone,orderNumber,topic,message).run();
+        await env.DB.prepare("INSERT INTO support_requests(ticket_number,customer_name,email,phone,order_number,topic,message,image_data,image_type) VALUES(?,?,?,?,?,?,?,?,?)").bind(ticketNumber,name,email,phone,orderNumber,topic,message,imageData||null,imageData?imageType:null).run();
         const adminEmail=String(env.ORDER_NOTIFY_EMAIL||"").trim();
-        const adminMail=await sendCustomerEmail(env,adminEmail,"RaVastra support request — "+ticketNumber,["New customer support request","Ticket: "+ticketNumber,"Name: "+name,"Email: "+email,"Phone: "+phone,"Order: "+(orderNumber||"Not provided"),"Topic: "+topic,"","Message:",message].join("\n"));
+        const adminMail=await sendCustomerEmail(env,adminEmail,"RaVastra support request — "+ticketNumber,["New customer support request","Ticket: "+ticketNumber,"Name: "+name,"Email: "+email,"Phone: "+phone,"Order: "+(orderNumber||"Not provided"),"Topic: "+topic,"","Message:",message,"","Customer photo attached: "+(imageData?"Yes — view in Admin Dashboard > Support Tickets":"No")].join("\n"));
         await sendCustomerEmail(env,email,"RaVastra support request received — "+ticketNumber,["Hello "+name+",","We have received your support request.","Ticket number: "+ticketNumber,"Topic: "+topic,"Our team will review your request and get back to you.","","RaVastra Support"].join("\n"));
         return json({success:true,ticketNumber,adminNotified:adminMail.sent,message:"Your request has been received."},201);
       }
