@@ -65,7 +65,7 @@
 <article class="ref-step"><b>2</b><h3>Share it with a friend</h3><p>Send your code to someone who is new to RaVastra. They enter it in the Referral Code field at checkout and verify their email with OTP.</p></article>
 <article class="ref-step"><b>3</b><h3>Earn after delivery</h3><p>Your friend enjoys the welcome offer. Your reward is credited after their eligible order is successfully delivered.</p></article>
 </div>
-<div class="ref-actions"><a class="primary-button" href="/account.html">Get My Referral Code ↗</a><a class="secondary-button" href="/#shop">Shop RaVastra</a></div>
+<div class="ref-actions"><a class="primary-button" href="/account.html?return=%2Freferral.html">Get My Referral Code ↗</a><a class="secondary-button" href="/#shop">Shop RaVastra</a></div>
 <p class="ref-note">Referral offers are subject to eligibility and verification. Rewards are credited after the referred customer’s eligible first order is marked Delivered.</p>
 </section>
 <p class="ref-footer">RaVastra · Thoughtful choices, shared rewards.</p>
@@ -112,8 +112,8 @@ document.addEventListener("DOMContentLoaded",function(){
  }
  if(!token){showLogin();return;}
  fetch("/api/customer/referral",{headers:{Authorization:"Bearer "+token}})
-   .then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.message||"Please login again.");return data;})
-   .then(data=>{if(data.referralCode)showShare(data.referralCode);else showLogin();})
-   .catch(()=>{sessionStorage.removeItem("ravastra-customer-session");showLogin("Your login session has expired. Please login again.");});
+   .then(async response=>{const data=await response.json();if(!response.ok){const error=new Error(data.message||"Could not load referral details.");error.status=response.status;throw error;}return data;})
+   .then(data=>{if(data.referralCode)showShare(data.referralCode);else{status.textContent="Your referral code is not ready yet. Please refresh this page.";}})
+   .catch(error=>{if(error.status===401){sessionStorage.removeItem("ravastra-customer-session");showLogin("Your login session has expired. Please login again.");}else{status.textContent="We could not load your referral details right now. Please refresh the page; you do not need to log in again.";}});
 });
 </script></body></html>
