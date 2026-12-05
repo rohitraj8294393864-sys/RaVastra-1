@@ -22,3 +22,5 @@
 
 /* Low stock alerts */
 .analytics-low-stock{margin-top:24px}.analytics-low-stock h3{font:20px Georgia;color:#173d32}.analytics-low-stock h3 small{font:12px Arial;color:#788278;margin-left:8px}.analytics-low-stock table{min-width:0}.stock-low{color:#9a6500}.stock-empty{color:#b42318}.analytics-low-stock td button{padding:7px 10px;font-size:12px}
+
+#returnsSection table{min-width:850px}#returnsSection textarea{min-width:180px;font-size:12px}#returnsSection select{min-width:125px}
