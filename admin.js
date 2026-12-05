@@ -7,7 +7,7 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=O
 $('#setupForm').addEventListener('submit',async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.currentTarget));try{await api('/setup',{method:'POST',body:JSON.stringify(b)});msg('#setupMessage','Admin created. Now sign in above. Remove ADMIN_SETUP_SECRET from Cloudflare after setup.');e.currentTarget.reset();}catch(x){msg('#setupMessage',x.message);}});
 $('#logout').addEventListener('click',async()=>{try{await api('/logout',{method:'POST'});}finally{location.reload();}});
 $('#refresh').addEventListener('click',loadAll);
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',x===b));['analytics','products','orders','collections','coupons','referrals','returns'].forEach(name=>$('#'+name+'Section').hidden=b.dataset.tab!==name);if(b.dataset.tab==='analytics')loadAnalytics();if(b.dataset.tab==='collections')loadCollections();if(b.dataset.tab==='coupons')loadCoupons();if(b.dataset.tab==='referrals')loadReferrals();if(b.dataset.tab==='returns')loadReturns();}));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',x===b));['analytics','products','orders','cancellations','collections','coupons','referrals','returns'].forEach(name=>$('#'+name+'Section').hidden=b.dataset.tab!==name);if(b.dataset.tab==='analytics')loadAnalytics();if(b.dataset.tab==='cancellations')loadCancellations();if(b.dataset.tab==='collections')loadCollections();if(b.dataset.tab==='coupons')loadCoupons();if(b.dataset.tab==='referrals')loadReferrals();if(b.dataset.tab==='returns')loadReturns();}));
 let couponRows=[];
 function clearCouponForm(){const f=$('#couponForm');f.reset();f.elements.code.disabled=false;$('#saveCoupon').textContent='Create coupon';}
 $('#clearCoupon').addEventListener('click',clearCouponForm);
@@ -72,6 +72,17 @@ async function loadReferrals(){
     msg('#referralMessage','Referral report updated.');
   }catch(e){msg('#referralMessage','Could not load referrals: '+e.message);}
 }
+
+let cancellationRows=[];
+function renderCancellations(){
+ const q=($('#cancellationSearch')?.value||'').trim().toLowerCase();
+ const rows=cancellationRows.filter(o=>[o.order_number,o.customer_name,o.email,o.cancellation_reason].some(v=>String(v||'').toLowerCase().includes(q)));
+ $('#cancellationSummary').innerHTML=[['Total cancelled',cancellationRows.length],['With reason',cancellationRows.filter(o=>String(o.cancellation_reason||'').trim()).length]].map(([label,value])=>'<div class="analytics-card"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
+ $('#cancellationList').innerHTML=rows.length?'<table><thead><tr><th>Order</th><th>Customer</th><th>Order total</th><th>Cancelled status</th><th>Cancellation reason</th></tr></thead><tbody>'+rows.map(o=>'<tr><td><strong>'+esc(o.order_number)+'</strong><small>'+esc(o.created_at)+'</small></td><td>'+esc(o.customer_name)+'<small>'+esc(o.email||'No email')+'</small><small>'+esc(o.phone||'')+'</small></td><td>₹'+Number(o.total||0).toLocaleString('en-IN')+'</td><td><strong class="stock-empty">Cancelled</strong></td><td>'+esc(o.cancellation_reason||'Reason not recorded')+'</td></tr>').join('')+'</tbody></table>':'<p>No cancelled orders found.</p>';
+}
+$('#cancellationSearch')?.addEventListener('input',renderCancellations);
+async function loadCancellations(){try{const d=await api('/orders');cancellationRows=(d.orders||[]).filter(o=>String(o.status||'').toLowerCase()==='cancelled');renderCancellations();msg('#cancellationMessage','Cancellation records updated.');}catch(e){msg('#cancellationMessage','Could not load cancellations: '+e.message);}}
+
 async function loadReturns(){
   try{
     const d=await api('/returns'),rows=d.requests||[];
@@ -80,5 +91,5 @@ async function loadReturns(){
     msg('#returnMessage','Return requests updated.');
   }catch(e){msg('#returnMessage',e.message);}
 }
-async function loadAll(){await Promise.all([loadAnalytics(),loadProducts(),loadOrders(),loadCollections(),loadCoupons(),loadReturns()]);}
+async function loadAll(){await Promise.all([loadAnalytics(),loadProducts(),loadOrders(),loadCancellations(),loadCollections(),loadCoupons(),loadReturns()]);}
 checkSession();
