@@ -11,6 +11,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261205referral">
+  <style>
+.home-account-section{padding-top:42px;padding-bottom:48px;background:#fffaf6;border-radius:16px;margin-top:30px;margin-bottom:35px}
+.home-account-login{max-width:560px;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:22px;background:#fff;border:1px solid #eee0da;border-radius:12px}
+.home-account-login label{display:grid;gap:6px;font-size:13px;color:#65504c}.home-account-login input,.home-account-order-heading input{width:100%;min-height:44px;border:1px solid #dfd1cc;border-radius:7px;padding:10px;font:14px var(--sans)}.home-account-login .form-message{grid-column:1/-1;margin:0}
+.home-account-dashboard{margin-top:22px}.home-account-welcome{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:20px;background:#fff;border:1px solid #eee0da;border-radius:12px}.home-account-welcome h3{margin:3px 0;color:#781b2b;font:600 25px var(--serif)}.home-account-welcome p{margin:4px 0;color:#75645e;font-size:13px}
+.home-account-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.home-account-stat{padding:16px;background:#fff;border:1px solid #eee0da;border-radius:10px}.home-account-stat small{display:block;color:#806c67}.home-account-stat strong{display:block;color:#781b2b;font-size:23px;margin-top:5px}
+.home-account-profile{padding:17px;background:#fff;border:1px solid #eee0da;border-radius:10px;margin-bottom:18px;font-size:13px;color:#65504c}.home-account-profile strong{color:#3c2925}.home-account-order-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 12px}.home-account-order-heading h3{margin:0;color:#781b2b}.home-account-order-heading input{max-width:320px}
+.home-account-order{padding:18px;background:#fff;border:1px solid #eee0da;border-radius:12px;margin:12px 0}.home-account-order-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;border-bottom:1px solid #eee0da;padding-bottom:12px}.home-account-order-top small{display:block;color:#806c67;font-size:10px}.home-account-order-top strong{font-size:13px}.home-account-order-status{margin:13px 0;color:#781b2b}.home-account-order-items{list-style:none;padding:0;margin:10px 0}.home-account-order-items li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f3ece8;font-size:13px}.home-account-order-meta{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#75645e;margin-top:10px}
+@media(max-width:650px){.home-account-login{grid-template-columns:1fr}.home-account-stats{grid-template-columns:1fr}.home-account-welcome,.home-account-order-heading{align-items:stretch;flex-direction:column}.home-account-order-heading input{max-width:none}}
+  </style>
+
 </head>
 <body>
   <header class="premium-header">
@@ -21,7 +32,7 @@
       </a>
       <label class="header-search"><input id="productSearch" type="search" placeholder="Search for products..." aria-label="Search products"><span>⌕</span></label>
       <div class="header-actions">
-        <a class="header-action" id="accountHeaderLink" href="/account.html"><span>♙</span><small>Login</small></a>
+        <a class="header-action" id="accountHeaderLink" href="#myAccountOrders"><span>♙</span><small>Login</small></a>
         <button class="header-action" id="headerLogout" type="button" hidden><span>↪</span><small>Logout</small></button>
         <a class="header-action" href="#shop" id="wishlistToggle"><span>♡<b id="wishlistCount">0</b></span><small>Wishlist</small></a>
         <button class="header-action cart-header-button" id="cartOpen" aria-label="Open cart"><span>🛒<b id="cartCount">0</b></span><small>Cart</small></button>
@@ -31,7 +42,7 @@
     <nav class="premium-nav" id="mainNav">
       <a href="#home">⌂ &nbsp;Home</a>
       <button type="button" class="category-chip" data-category="All">▦ &nbsp;Shop All</button>
-      <a class="nav-my-orders" href="/account.html?return=%2Faccount.html%23myOrders#myOrders">📦 &nbsp;My Orders</a>
+      <a class="nav-my-orders" href="#myAccountOrders">📦 &nbsp;My Orders</a>
       <a href="/catalogue.html">♻ &nbsp;Recycled Catalogue</a>
       <button type="button" class="category-chip" data-category="Statues & Idols">♙ &nbsp;Idols</button>
       <button type="button" class="category-chip" data-category="Home Decor">♜ &nbsp;Decor</button>
@@ -137,6 +148,24 @@
       </form>
     </section>
 
+    <section class="home-account-section section-wrap" id="myAccountOrders">
+      <div class="section-heading"><div><p class="eyebrow">YOUR PERSONAL SPACE</p><h2>My Account &amp; Orders</h2></div><p>Verify your email securely to see your orders, delivery updates and purchase details.</p></div>
+      <div class="home-account-login">
+        <label>Email address<input id="homeAccountEmail" type="email" maxlength="160" autocomplete="email" placeholder="Enter the email used at checkout"></label>
+        <button class="primary-button" id="homeAccountSendOtp" type="button">Send email OTP</button>
+        <label>6-digit OTP<input id="homeAccountOtp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Enter OTP from your email"></label>
+        <button class="primary-button" id="homeAccountVerifyOtp" type="button">Verify &amp; View My Orders</button>
+        <p id="homeAccountMessage" class="form-message" aria-live="polite">Enter your checkout email. We will send a one-time verification code.</p>
+      </div>
+      <div id="homeAccountDashboard" class="home-account-dashboard" hidden>
+        <div class="home-account-welcome"><div><p class="eyebrow">WELCOME BACK</p><h3 id="homeAccountName">Your RaVastra account</h3><p id="homeAccountEmailLabel"></p></div><button class="secondary-button" id="homeAccountLogout" type="button">Logout</button></div>
+        <div class="home-account-stats" id="homeAccountStats"></div>
+        <div class="home-account-profile" id="homeAccountProfile"></div>
+        <div class="home-account-order-heading"><h3>Your Orders</h3><input id="homeAccountSearch" type="search" placeholder="Search order number or product"></div>
+        <div id="homeAccountOrderList" class="home-account-order-list"></div>
+      </div>
+    </section>
+
     <section class="order-track-section section-wrap" id="trackOrder">
       <div class="section-heading"><div><p class="eyebrow">YOUR RAVASTRA PURCHASE</p><h2>Track your order</h2></div><p>Enter your order number and the mobile number used at checkout.</p></div>
       <form id="trackOrderForm" class="track-order-form">
@@ -173,6 +202,6 @@
     <div class="modal-panel"><button class="close-button modal-close" data-close-modal aria-label="Close product details">×</button><div id="productDetail"></div></div>
   </div>
 
-  <script src="app.js?v=20261205orders2" defer></script>
+  <script src="app.js?v=20261205homeaccount1" defer></script>
 </body>
 </html>
