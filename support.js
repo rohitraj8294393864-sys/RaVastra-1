@@ -12,7 +12,7 @@ if(ticketLookupForm){
    const result=await response.json();
    if(!response.ok)throw new Error(result.message||"Could not find this ticket.");
    const t=result.ticket;
-   output.innerHTML='<strong>Ticket '+escapeTicketText(t.ticket_number)+'</strong><br>Topic: '+escapeTicketText(t.topic)+'<br>Status: <strong>'+escapeTicketText(t.status)+'</strong><br>Submitted: '+escapeTicketText(t.created_at);
+   output.innerHTML='<strong>Ticket '+escapeTicketText(t.ticket_number)+'</strong><br>Topic: '+escapeTicketText(t.topic)+'<br>Status: <strong>'+escapeTicketText(t.status)+'</strong><br>Submitted: '+escapeTicketText(t.created_at)+(t.admin_reply?'<br><br><strong>Reply from RaVastra Support</strong><br>'+escapeTicketText(t.admin_reply).replace(/\n/g,'<br>')+(t.admin_reply_at?'<br><small>'+escapeTicketText(t.admin_reply_at)+'</small>':''):'');
   }catch(error){output.textContent=error.message||"Please try again later.";}
   finally{button.disabled=false;button.textContent="Check Ticket Status ↗";}
  });
