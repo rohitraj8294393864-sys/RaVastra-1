@@ -355,6 +355,8 @@ function showCheckout(){
         </div>
       </form>
     </div>`;
+  const incomingReferral=new URLSearchParams(window.location.search).get("ref");
+  if(incomingReferral && $("referralCodeInput")) $("referralCodeInput").value=incomingReferral.trim().toUpperCase();
   $("productModal").classList.add("open");
   $("productModal").setAttribute("aria-hidden","false");
   document.body.classList.add("no-scroll");
