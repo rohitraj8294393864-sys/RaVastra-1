@@ -90,7 +90,7 @@ async function ensureReturnRequestsTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS return_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL UNIQUE, order_number TEXT NOT NULL, customer_email TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Pending', admin_note TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
 }
 async function ensureOrderUpdateColumns(db) {
-  for (const [column,definition] of [["expected_delivery_date","TEXT"],["loyalty_points_earned","INTEGER NOT NULL DEFAULT 0"],["loyalty_points_redeemed","INTEGER NOT NULL DEFAULT 0"],["referral_code","TEXT"],["referral_discount","INTEGER NOT NULL DEFAULT 0"]]) {
+  for (const [column,definition] of [["expected_delivery_date","TEXT"],["payment_status","TEXT NOT NULL DEFAULT 'Pending'"],["loyalty_points_earned","INTEGER NOT NULL DEFAULT 0"],["loyalty_points_redeemed","INTEGER NOT NULL DEFAULT 0"],["referral_code","TEXT"],["referral_discount","INTEGER NOT NULL DEFAULT 0"]]) {
     try { await db.prepare("ALTER TABLE orders ADD COLUMN "+column+" "+definition).run(); }
     catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
   }
@@ -919,10 +919,23 @@ async function adminRoutes(request,env,url) {
       return adminJson({success:true,message:"Return request updated."});
     }
     if(method==="GET" && path==="/api/admin/orders"){
+      await db.prepare("CREATE TABLE IF NOT EXISTS store_payment_settings (id INTEGER PRIMARY KEY CHECK(id=1), upi_id TEXT NOT NULL DEFAULT '', payee_name TEXT NOT NULL DEFAULT 'RaVastra')").run();
       await ensureOrderCancellationTable(db);
       await ensureOrderUpdateColumns(db);
       const r=await db.prepare("SELECT o.*, (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS item_count, (SELECT reason FROM order_cancellations c WHERE c.order_id=o.id LIMIT 1) AS cancellation_reason FROM orders o ORDER BY o.created_at DESC LIMIT 200").all();
-      return adminJson({success:true,orders:r.results||[]});
+      const paymentSettings=await db.prepare("SELECT upi_id,payee_name FROM store_payment_settings WHERE id=1").first();
+      return adminJson({success:true,orders:r.results||[],paymentSettings:paymentSettings||{upi_id:"",payee_name:"RaVastra"}});
+    }
+    const paymentMatch=path.match(/^\/api\/admin\/orders\/(\d+)\/payment$/);
+    if(paymentMatch && method==="PATCH"){
+      await ensureOrderUpdateColumns(db);
+      const id=Number(paymentMatch[1]), body=await request.json();
+      const paymentStatus=String(body.paymentStatus||"");
+      if(!["Pending","Paid"].includes(paymentStatus)) return adminJson({success:false,message:"Invalid payment status."},400);
+      const order=await db.prepare("SELECT id,payment_status FROM orders WHERE id=?").bind(id).first();
+      if(!order) return adminJson({success:false,message:"Order not found."},404);
+      await db.prepare("UPDATE orders SET payment_status=? WHERE id=?").bind(paymentStatus,id).run();
+      return adminJson({success:true,message:paymentStatus==="Paid"?"Payment marked received. Verify the transaction in your UPI app.":"Payment status reset to Pending."});
     }
     const orderMatch=path.match(/^\/api\/admin\/orders\/(\d+)$/);
     if(orderMatch && method==="PATCH"){
