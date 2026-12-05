@@ -108,7 +108,7 @@ document.addEventListener("DOMContentLoaded",function(){
      const done=row.status==="Delivered",cancelled=row.status==="Cancelled";
      const label=done?"Successful":cancelled?"Cancelled":"In progress";
      const date=row.created_at?new Date(row.created_at.replace(" ","T")+"Z").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"";
-     return '<article class="ref-activity-row"><div><strong>'+maskEmail(row.referred_email||"")+'</strong><small>Invited '+safeText(date)+' · Order '+safeText(row.order_number||"—")+'</small></div><span class="ref-status-pill '+(done?"done":cancelled?"cancelled":"")+'">'+label+'</span></article>';
+     return '<article class="ref-activity-row"><div><strong>'+safeText(row.friendLabel||"RaVastra friend")+'</strong><small>Invited '+safeText(date)+' · Order '+safeText(row.order_number||"—")+'</small></div><span class="ref-status-pill '+(done?"done":cancelled?"cancelled":"")+'">'+label+'</span></article>';
    }).join("");
  }
  function renderDashboard(data){
