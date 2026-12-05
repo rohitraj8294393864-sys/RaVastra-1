@@ -78,6 +78,10 @@ async function ensureSupportRequestsTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS support_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_number TEXT NOT NULL UNIQUE, customer_name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, order_number TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   try { await db.prepare("ALTER TABLE support_requests ADD COLUMN admin_note TEXT").run(); }
   catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
+  for (const [column,definition] of [["admin_reply","TEXT"],["admin_reply_at","TEXT"]]) {
+    try { await db.prepare("ALTER TABLE support_requests ADD COLUMN "+column+" "+definition).run(); }
+    catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
+  }
 }
 async function ensureOrderCancellationTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS order_cancellations (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL UNIQUE, order_number TEXT NOT NULL, customer_email TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
@@ -843,13 +847,15 @@ async function adminRoutes(request,env,url) {
       await ensureSupportRequestsTable(db);
       const body=await request.json(),status=String(body.status||"");
       const note=String(body.adminNote||"").trim().slice(0,1000);
+      const adminReply=String(body.adminReply||"").trim().slice(0,1500);
       if(!["Open","In Progress","Resolved"].includes(status)) return adminJson({success:false,message:"Invalid support ticket status."},400);
       const id=Number(supportMatch[1]);
-      const ticket=await db.prepare("SELECT ticket_number,customer_name,email,topic,status FROM support_requests WHERE id=?").bind(id).first();
+      const ticket=await db.prepare("SELECT ticket_number,customer_name,email,topic,status,admin_reply FROM support_requests WHERE id=?").bind(id).first();
       if(!ticket) return adminJson({success:false,message:"Support ticket not found."},404);
-      const r=await db.prepare("UPDATE support_requests SET status=?,admin_note=? WHERE id=?").bind(status,note,id).run();
+      const replyChanged=adminReply!==String(ticket.admin_reply||"").trim();
+      const r=await db.prepare("UPDATE support_requests SET status=?,admin_note=?,admin_reply=?,admin_reply_at=CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE admin_reply_at END WHERE id=?").bind(status,note,adminReply,replyChanged?1:0,id).run();
       if(!r.meta?.changes) return adminJson({success:false,message:"Support ticket not found."},404);
-      let emailNotificationSent=false,emailNotificationError="";
+      let emailNotificationSent=false,emailNotificationError="",replyEmailNotificationSent=false,replyEmailNotificationError="";
       if(status==="Resolved" && ticket.status!=="Resolved"){
         const subject="Your RaVastra support ticket has been resolved — "+ticket.ticket_number;
         const message=[
@@ -871,7 +877,15 @@ async function adminRoutes(request,env,url) {
         emailNotificationError=emailResult.error;
         if(!emailResult.sent) console.error("SUPPORT_RESOLVED_EMAIL_FAILED",ticket.ticket_number,emailResult.error);
       }
-      return adminJson({success:true,message:"Support ticket updated.",emailNotificationSent,emailNotificationError});
+      if(adminReply && replyChanged){
+        const replySubject="RaVastra Support has replied — "+ticket.ticket_number;
+        const replyMessage=["Namaste "+(ticket.customer_name||"Customer")+",","","Our support team has replied to your request.","","Ticket Number: "+ticket.ticket_number,"Topic: "+ticket.topic,"","Reply from RaVastra Support:","",adminReply,"","To check the latest ticket status, visit the Customer Support Centre and enter your ticket number and email address.","","Regards,","RaVastra Support Team"].join("\n");
+        const replyEmail=await sendCustomerEmail(env,ticket.email,replySubject,replyMessage);
+        replyEmailNotificationSent=replyEmail.sent;
+        replyEmailNotificationError=replyEmail.error;
+        if(!replyEmail.sent) console.error("SUPPORT_REPLY_EMAIL_FAILED",ticket.ticket_number,replyEmail.error);
+      }
+      return adminJson({success:true,message:"Support ticket updated.",emailNotificationSent,emailNotificationError,replyEmailNotificationSent,replyEmailNotificationError});
     }
     if(method==="GET" && path==="/api/admin/returns"){
       await ensureReturnRequestsTable(db);
@@ -1023,7 +1037,7 @@ export default {
           return json({success:false,message:"Enter a valid ticket number and email address."},400);
         }
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS support_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_number TEXT NOT NULL UNIQUE, customer_name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, order_number TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
-        const ticket=await env.DB.prepare("SELECT ticket_number,topic,status,created_at FROM support_requests WHERE ticket_number=? AND lower(email)=?").bind(ticketNumber,email).first();
+        const ticket=await env.DB.prepare("SELECT ticket_number,topic,status,created_at,admin_reply,admin_reply_at FROM support_requests WHERE ticket_number=? AND lower(email)=?").bind(ticketNumber,email).first();
         if(!ticket) return json({success:false,message:"Ticket not found. Please check the ticket number and email address."},404);
         return json({success:true,ticket});
       }
