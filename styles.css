@@ -587,3 +587,16 @@ body.no-scroll { overflow: hidden; }
 .collection-photo-preview small{font-size:11px;color:#806c67;overflow-wrap:anywhere}
 .collection-photo-preview button{justify-self:start;border:1px solid #d9c7be;background:#fff;color:#781b2b;border-radius:16px;padding:6px 11px;font-size:11px;font-weight:700}
 @media(max-width:520px){.collection-photo-preview img{width:88px;height:84px}}
+
+
+/* Mobile account header: keep account access clear without overlapping logout */
+@media (max-width: 680px) {
+  .premium-header-top { grid-template-columns: minmax(0,1fr) auto; gap: 10px; padding: 9px 4%; }
+  .premium-header .header-actions { gap: 9px; }
+  .premium-header .header-action { min-width: 38px; font-size: 23px; }
+  .premium-header .header-action small { font-size: 9px; }
+  .premium-header #headerLogout { display: none !important; }
+  .premium-header .premium-brand-copy { font-size: 29px; }
+  .premium-header .lotus-mark { font-size: 43px; }
+  .premium-header .header-search { grid-column: 1 / -1; width: 100%; }
+}
