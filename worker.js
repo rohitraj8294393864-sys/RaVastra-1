@@ -969,6 +969,26 @@ export default {
         return await createProductReview(env.DB,body);
       }
 
+      if (request.method === "POST" && path === "/api/support") {
+        const body=await request.json();
+        const name=String(body.name||"").trim().slice(0,100);
+        const email=String(body.email||"").trim().toLowerCase().slice(0,160);
+        const phone=String(body.phone||"").replace(/\s/g,"").slice(0,10);
+        const orderNumber=String(body.orderNumber||"").trim().slice(0,40);
+        const topic=String(body.topic||"").trim().slice(0,60);
+        const message=String(body.message||"").trim().slice(0,1500);
+        if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||! /^[6-9]\d{9}$/.test(phone)||topic.length<2||message.length<10){
+          return json({success:false,message:"Please enter valid contact details and a message of at least 10 characters."},400);
+        }
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS support_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_number TEXT NOT NULL UNIQUE, customer_name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, order_number TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+        const ticketNumber="RVH"+Date.now().toString().slice(-9);
+        await env.DB.prepare("INSERT INTO support_requests(ticket_number,customer_name,email,phone,order_number,topic,message) VALUES(?,?,?,?,?,?,?)").bind(ticketNumber,name,email,phone,orderNumber,topic,message).run();
+        const adminEmail=String(env.ORDER_NOTIFY_EMAIL||"").trim();
+        const adminMail=await sendCustomerEmail(env,adminEmail,"RaVastra support request — "+ticketNumber,["New customer support request","Ticket: "+ticketNumber,"Name: "+name,"Email: "+email,"Phone: "+phone,"Order: "+(orderNumber||"Not provided"),"Topic: "+topic,"","Message:",message].join("\n"));
+        await sendCustomerEmail(env,email,"RaVastra support request received — "+ticketNumber,["Hello "+name+",","We have received your support request.","Ticket number: "+ticketNumber,"Topic: "+topic,"Our team will review your request and get back to you.","","RaVastra Support"].join("\n"));
+        return json({success:true,ticketNumber,adminNotified:adminMail.sent,message:"Your request has been received."},201);
+      }
+
       if (request.method === "POST" && path === "/api/collections") {
         const formData = await request.formData();
         return await createCollection(env, formData);
