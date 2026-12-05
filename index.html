@@ -161,6 +161,10 @@
         <div class="home-account-welcome"><div><p class="eyebrow">WELCOME BACK</p><h3 id="homeAccountName">Your RaVastra account</h3><p id="homeAccountEmailLabel"></p></div><button class="secondary-button" id="homeAccountLogout" type="button">Logout</button></div>
         <div class="home-account-stats" id="homeAccountStats"></div>
         <div class="home-account-profile" id="homeAccountProfile"></div>
+        <div class="profile-edit-hint" style="display:flex;align-items:center;gap:12px;padding:13px 16px;margin:18px 0 10px;border:1px solid #b9d9c8;border-radius:12px;background:#f0faf4;color:#205c3c;">
+          <span aria-hidden="true" style="font-size:25px;line-height:1;">✎</span>
+          <span><strong style="display:block;font-size:15px;">Edit your profile &amp; delivery address</strong><small style="display:block;margin-top:3px;">Tap or change the fields below, then press “Save profile &amp; address” to update your details.</small></span>
+        </div>
         <form class="home-account-edit" id="homeAccountProfileForm">
           <label>Customer name<input id="homeProfileName" name="fullName" required minlength="2" maxlength="100" autocomplete="name"></label>
           <label>Phone number<input id="homeProfilePhone" name="phone" required type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel"></label>
