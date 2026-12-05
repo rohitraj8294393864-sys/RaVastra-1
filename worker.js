@@ -1323,10 +1323,10 @@ export default {
 
     } catch (error) {
       console.error("RaVastra Worker error:", error?.stack || error?.message || String(error));
-      return json({
-        success: false,
-        message: "Server error. Please try again later."
-      }, 500);
+      const message = path === "/api/support"
+        ? "Request could not be saved: " + String(error?.message || "Unknown server error").slice(0,240)
+        : "Server error. Please try again later.";
+      return json({ success: false, message }, 500);
     }
   }
 };
