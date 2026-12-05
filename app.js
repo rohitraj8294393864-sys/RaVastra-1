@@ -11,14 +11,14 @@ async function syncCustomerHeader(){
  if(!token){link.querySelector("small").textContent="Login";logout.hidden=true;return;}
  try{
   const response=await fetch(API+"/loyalty/balance",{headers:{Authorization:"Bearer "+token}});
-  if(!response.ok)throw new Error("Session expired");
+  if(response.status===401)throw new Error("Session expired");
+  if(!response.ok){link.querySelector("small").textContent="My Account";logout.hidden=false;return;}
   const data=await response.json();
   link.querySelector("small").textContent="My Account";
   link.title=data.email||"My Account";
   logout.hidden=false;
- }catch{
-  localStorage.removeItem(customerSessionKey);sessionStorage.removeItem(customerSessionKey);
-  link.querySelector("small").textContent="Login";link.removeAttribute("title");logout.hidden=true;
+ }catch(error){
+  if(error.message==="Session expired"){localStorage.removeItem(customerSessionKey);sessionStorage.removeItem(customerSessionKey);link.querySelector("small").textContent="Login";link.removeAttribute("title");logout.hidden=true;}
  }
 }
 
