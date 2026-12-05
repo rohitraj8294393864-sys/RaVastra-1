@@ -78,7 +78,7 @@ async function ensureSupportRequestsTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS support_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_number TEXT NOT NULL UNIQUE, customer_name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, order_number TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   try { await db.prepare("ALTER TABLE support_requests ADD COLUMN admin_note TEXT").run(); }
   catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
-  for (const [column,definition] of [["admin_reply","TEXT"],["admin_reply_at","TEXT"]]) {
+  for (const [column,definition] of [["admin_reply","TEXT"],["admin_reply_at","TEXT"],["priority","TEXT NOT NULL DEFAULT 'Medium'"]]) {
     try { await db.prepare("ALTER TABLE support_requests ADD COLUMN "+column+" "+definition).run(); }
     catch(error) { if(!String(error?.message||error).toLowerCase().includes("duplicate column")) throw error; }
   }
@@ -839,13 +839,14 @@ async function adminRoutes(request,env,url) {
     }
     if(method==="GET" && path==="/api/admin/support"){
       await ensureSupportRequestsTable(db);
-      const r=await db.prepare("SELECT id,ticket_number,customer_name,email,phone,order_number,topic,message,status,admin_note,created_at FROM support_requests ORDER BY CASE status WHEN 'Open' THEN 0 WHEN 'In Progress' THEN 1 ELSE 2 END,created_at DESC LIMIT 500").all();
+      const r=await db.prepare("SELECT id,ticket_number,customer_name,email,phone,order_number,topic,message,status,priority,admin_note,admin_reply,admin_reply_at,created_at FROM support_requests ORDER BY CASE status WHEN 'Open' THEN 0 WHEN 'In Progress' THEN 1 ELSE 2 END,created_at DESC LIMIT 500").all();
       return adminJson({success:true,tickets:r.results||[]});
     }
     const supportMatch=path.match(/^\/api\/admin\/support\/(\d+)$/);
     if(supportMatch && method==="PATCH"){
       await ensureSupportRequestsTable(db);
       const body=await request.json(),status=String(body.status||"");
+      const priority=["High","Medium","Low"].includes(String(body.priority||""))?String(body.priority):"Medium";
       const note=String(body.adminNote||"").trim().slice(0,1000);
       const adminReply=String(body.adminReply||"").trim().slice(0,1500);
       if(!["Open","In Progress","Resolved"].includes(status)) return adminJson({success:false,message:"Invalid support ticket status."},400);
@@ -853,7 +854,7 @@ async function adminRoutes(request,env,url) {
       const ticket=await db.prepare("SELECT ticket_number,customer_name,email,topic,status,admin_reply FROM support_requests WHERE id=?").bind(id).first();
       if(!ticket) return adminJson({success:false,message:"Support ticket not found."},404);
       const replyChanged=adminReply!==String(ticket.admin_reply||"").trim();
-      const r=await db.prepare("UPDATE support_requests SET status=?,admin_note=?,admin_reply=?,admin_reply_at=CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE admin_reply_at END WHERE id=?").bind(status,note,adminReply,replyChanged?1:0,id).run();
+      const r=await db.prepare("UPDATE support_requests SET status=?,priority=?,admin_note=?,admin_reply=?,admin_reply_at=CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE admin_reply_at END WHERE id=?").bind(status,priority,note,adminReply,replyChanged?1:0,id).run();
       if(!r.meta?.changes) return adminJson({success:false,message:"Support ticket not found."},404);
       let emailNotificationSent=false,emailNotificationError="",replyEmailNotificationSent=false,replyEmailNotificationError="";
       if(status==="Resolved" && ticket.status!=="Resolved"){
