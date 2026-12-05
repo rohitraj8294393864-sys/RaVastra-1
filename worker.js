@@ -1092,7 +1092,7 @@ export default {
         const rows=await env.DB.prepare("SELECT o.id,o.order_number,o.status,o.total,o.created_at,o.expected_delivery_date,o.loyalty_points_earned,o.loyalty_points_redeemed,o.referral_discount,(SELECT rr.status FROM return_requests rr WHERE rr.order_id=o.id LIMIT 1) AS return_request_status FROM orders o WHERE LOWER(o.email)=? ORDER BY created_at DESC LIMIT 30").bind(email).all();
         const orders=[];
         for(const order of (rows.results||[])){
-          const items=await env.DB.prepare("SELECT product_name,quantity,unit_price FROM order_items WHERE order_id=? ORDER BY id").bind(order.id).all();
+          const items=await env.DB.prepare("SELECT product_id,product_name,quantity,unit_price FROM order_items WHERE order_id=? ORDER BY id").bind(order.id).all();
           orders.push({...order,items:items.results||[]});
         }
         return json({success:true,email,profile,balance,referralCode,referrals:{total:Number(referralSummary?.total||0),pointsEarned:Number(referralSummary?.pointsEarned||0)},orders});
