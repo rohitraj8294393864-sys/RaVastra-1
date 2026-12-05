@@ -720,7 +720,7 @@ $("removeCollectionPhoto").addEventListener("click",()=>{
   $("collectionPhoto").value="";
   clearCollectionPhotoPreview();
 });
-$("trackOrderForm").addEventListener("submit",trackOrder);
+$("trackOrderForm")?.addEventListener("submit",trackOrder);
 $("homeAccountSendOtp").addEventListener("click",homeAccountSendOtp);
 $("homeAccountVerifyOtp").addEventListener("click",homeAccountVerify);
 $("homeAccountLogout").addEventListener("click",homeAccountLogout);
