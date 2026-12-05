@@ -1048,7 +1048,22 @@ export default {
         const session=await getLoyaltySession(env.DB,token);
         if(!session) return json({success:false,message:"Please verify your email with OTP again."},401);
         const referralCode=await getOrCreateReferralCode(env.DB,session.email);
-        return json({success:true,email:session.email,referralCode});
+        const [summary,rows,walletBalance]=await Promise.all([
+          env.DB.prepare(`SELECT COUNT(*) AS total,
+            SUM(CASE WHEN o.status='Delivered' THEN 1 ELSE 0 END) AS completed,
+            SUM(CASE WHEN o.status NOT IN ('Delivered','Cancelled') OR o.status IS NULL THEN 1 ELSE 0 END) AS inProgress,
+            COALESCE(SUM(CASE WHEN o.status='Delivered' THEN COALESCE((SELECT points FROM loyalty_ledger l WHERE l.reference='referral:'||o.id),0) ELSE 0 END),0) AS pointsCredited
+            FROM referral_attributions a LEFT JOIN orders o ON o.order_number=a.order_number
+            WHERE a.referrer_email=?`).bind(session.email).first(),
+          env.DB.prepare(`SELECT a.created_at,o.status,o.order_number,
+            COALESCE((SELECT points FROM loyalty_ledger l WHERE l.reference='referral:'||o.id),0) AS reward_points
+            FROM referral_attributions a LEFT JOIN orders o ON o.order_number=a.order_number
+            WHERE a.referrer_email=? ORDER BY a.created_at DESC LIMIT 30`).bind(session.email).all(),
+          getLoyaltyBalance(env.DB,session.email)
+        ]);
+        return json({success:true,email:session.email,referralCode,walletBalance,
+          summary:{total:Number(summary?.total||0),completed:Number(summary?.completed||0),inProgress:Number(summary?.inProgress||0),pointsCredited:Number(summary?.pointsCredited||0)},
+          referrals:rows.results||[]});
       }
 
       if (request.method === "GET" && path === "/api/customer/account") {
