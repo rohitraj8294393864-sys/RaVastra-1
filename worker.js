@@ -311,12 +311,10 @@ async function createOrder(env, body) {
   const pincode = String(customer.pincode || "").trim();
   const email = String(customer.email || "").trim();
 
-  if (!name || !phone || !address || !city || !state || !pincode) {
-    return json({
-      success: false,
-      message: "Please provide name, phone, address, city, state and PIN code."
-    }, 400);
+  if (!name || !phone || !email || !address || !city || !state || !pincode) {
+    return json({ success:false, message:"Please provide name, phone, email, address, city, state and PIN code." },400);
   }
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({success:false,message:"Please enter a valid customer email address."},400);
 
   if (!/^[6-9]\d{9}$/.test(phone)) {
     return json({
@@ -551,10 +549,12 @@ async function createOrder(env, body) {
     items: orderItems, total, subtotal, discountAmount, couponCode
   });
   await sendLowStockAlerts(env,db,orderNumber,orderItems);
+  let customerEmailSent=false, customerEmailError="";
   if(email) {
     const itemSummary=orderItems.map(item=>item.name+" × "+item.quantity).join("\n");
     const confirmationText=["Namaste "+name+",","","Thank you for shopping with RaVastra! Your Cash on Delivery order has been received.","","Order number: "+orderNumber,"Items:",itemSummary,"","Order total: ₹"+total,"Payment: Cash on Delivery","Current status: New","","We will update you when your order is confirmed and share the expected delivery date.","","RaVastra Team"].join("\n");
     const customerMail=await sendCustomerEmail(env,email,"RaVastra order received — "+orderNumber,confirmationText);
+    customerEmailSent=customerMail.sent; customerEmailError=customerMail.error;
     if(!customerMail.sent) console.error("CUSTOMER_ORDER_EMAIL_FAILED",customerMail.error);
   }
 
@@ -570,7 +570,9 @@ async function createOrder(env, body) {
     referralCode:referralCode||null,
     referralDiscount,
     total,
-    message: "Your Cash on Delivery order has been placed."
+    customerEmailSent,
+    customerEmailError,
+    message: customerEmailSent ? "Order placed. Confirmation email sent." : "Order placed, but confirmation email could not be sent: "+customerEmailError
   }, 201);
 }
 
