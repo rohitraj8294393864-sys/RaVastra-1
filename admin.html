@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RaVastra Admin</title><link rel="stylesheet" href="admin.css">
-<script src="admin.js?v=20261205cancellations1" defer></script>
+<script src="admin.js?v=20261205productfilters1" defer></script>
 </head>
 <body>
 <header><a href="/" class="brand">RaVastra <span>ADMIN</span></a><button id="logout" hidden>Log out</button></header>
@@ -28,7 +28,7 @@
 <label class="wide">Description<textarea name="description" rows="3"></textarea></label>
 <label class="check"><input name="active" type="checkbox" checked> Visible on storefront</label>
 <div class="actions wide"><button type="submit" id="saveProduct">Add product</button><button type="button" class="secondary" id="clearProduct">Clear form</button></div>
-</form><p id="productMessage" class="message" aria-live="polite"></p><div id="productList" class="table-wrap"></div>
+</form><p id="productMessage" class="message" aria-live="polite"></p><div class="product-filter-bar"><label>Show products<select id="productVisibilityFilter"><option value="all">All products</option><option value="visible">Visible on storefront</option><option value="hidden">Hidden from storefront</option></select></label><span id="productFilterCounts" class="hint"></span></div><div id="productList" class="table-wrap"></div>
 </section>
 <section id="ordersSection" class="panel" hidden><h2>Customer orders</h2><p>Update order progress, set an expected delivery date, and send a WhatsApp update.</p><p id="orderMessage" class="message"></p><div id="orderList" class="table-wrap"></div></section>
 <section id="cancellationsSection" class="panel" hidden><h2>Order Cancellations</h2><p>All customer-cancelled orders and their cancellation reasons.</p><div id="cancellationSummary" class="analytics-grid"></div><div class="collection-tools"><label>Search cancellations<input id="cancellationSearch" type="search" placeholder="Order number, customer, email or reason"></label></div><p id="cancellationMessage" class="message" aria-live="polite"></p><div id="cancellationList" class="table-wrap"></div></section>
