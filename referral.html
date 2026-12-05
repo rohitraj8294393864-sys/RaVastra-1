@@ -70,4 +70,50 @@
 </section>
 <p class="ref-footer">RaVastra · Thoughtful choices, shared rewards.</p>
 </main>
-</body></html>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script>
+(function(){
+ const token=sessionStorage.getItem("ravastra-customer-session")||"";
+ const status=document.getElementById("refShareStatus");
+ const content=document.getElementById("refShareContent");
+ const login=document.getElementById("refShareLogin");
+ const field=document.getElementById("refPageShareLink");
+ const qr=document.getElementById("refPageQr");
+ const shareButton=document.getElementById("refPageShareButton");
+ const copyButton=document.getElementById("refPageCopyLink");
+ function showLogin(message){
+   status.textContent=message||"Login or create an account to unlock your personal referral link and QR code.";
+   content.classList.add("ref-share-hidden");
+   login.classList.remove("ref-share-hidden");
+   const link=login.querySelector("a.primary-button");
+   link.href="/account.html?return="+encodeURIComponent("/referral.html");
+ }
+ function showShare(code){
+   const link=location.origin+"/?ref="+encodeURIComponent(code);
+   status.textContent="Your personal referral link and QR code are ready to share.";
+   login.classList.add("ref-share-hidden");
+   content.classList.remove("ref-share-hidden");
+   field.value=link;
+   qr.innerHTML="";
+   if(window.QRCode){new QRCode(qr,{text:link,width:140,height:140,colorDark:"#173d32",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});}
+   else {qr.textContent="QR code is loading. Please refresh this page.";}
+   copyButton.onclick=async function(){
+     try{await navigator.clipboard.writeText(link);copyButton.textContent="Copied!";}
+     catch(e){field.select();document.execCommand("copy");copyButton.textContent="Copied!";}
+   };
+   shareButton.onclick=async function(){
+     const message="Join me on RaVastra! Discover beautiful conscious-living products and explore our special welcome offer. Use my referral code: "+code+" — "+link;
+     try{
+       if(navigator.share) await navigator.share({title:"RaVastra — Refer & Earn",text:message,url:link});
+       else {await navigator.clipboard.writeText(message);alert("Referral message copied. Share it with your friends.");}
+       status.textContent="Congratulations! Your referral invitation is ready. Keep sharing and win exciting jackpot rewards!";
+     }catch(error){if(error.name!=="AbortError")alert("Sharing is unavailable. Please copy your referral link.");}
+   };
+ }
+ if(!token){showLogin();return;}
+ fetch("/api/customer/account",{headers:{Authorization:"Bearer "+token}})
+   .then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.message||"Please login again.");return data;})
+   .then(data=>{if(data.referralCode)showShare(data.referralCode);else showLogin();})
+   .catch(()=>{sessionStorage.removeItem("ravastra-customer-session");showLogin("Your login session has expired. Please login again.");});
+})();
+</script></body></html>
