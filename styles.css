@@ -828,3 +828,56 @@ body.no-scroll { overflow: hidden; }
   font-variant-numeric:tabular-nums;
   letter-spacing:.015em;
 }
+
+
+/* Reliable price layout: separate rupee symbol and amount on every screen */
+.product-info .product-price,
+.detail-price{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:flex-start;
+  gap:5px 8px;
+  min-width:0;
+  max-width:100%;
+  line-height:1.4;
+  overflow:visible;
+  font-variant-numeric:tabular-nums;
+}
+.product-info .product-price .sale-price,
+.product-info .product-price .regular-price,
+.product-info .product-price .plain-price,
+.detail-price .sale-price,
+.detail-price .regular-price,
+.detail-price .plain-price{
+  display:inline-flex;
+  flex:0 1 auto;
+  align-items:baseline;
+  gap:2px;
+  min-width:0;
+  max-width:100%;
+  white-space:nowrap;
+  margin:0;
+}
+.product-info .product-price .currency-symbol,
+.detail-price .currency-symbol{
+  display:inline-block;
+  flex:0 0 auto;
+  font-family:Arial,Helvetica,sans-serif;
+  line-height:1;
+  margin-right:1px;
+}
+.product-info .product-price .price-amount,
+.detail-price .price-amount{
+  display:inline-block;
+  flex:0 1 auto;
+  min-width:0;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:0;
+}
+@media(max-width:680px){
+  .product-info .product-price{font-size:clamp(13px,3.8vw,16px);gap:5px 6px;}
+  .product-info .product-price .regular-price{font-size:.72em;}
+  .product-info .product-price .discount-badge{font-size:9px;}
+  .detail-price{font-size:clamp(18px,5vw,23px);gap:6px 8px;}
+}
