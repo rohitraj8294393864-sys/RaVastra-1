@@ -152,7 +152,7 @@ function renderMemoryRequests(){
 }
 $('#memoriesSearch')?.addEventListener('input',renderMemoryRequests);
 $('#memoriesStatusFilter')?.addEventListener('change',renderMemoryRequests);
-async function loadMemoryRequests(){try{const d=await api('/support');memoryRequestRows=(d.tickets||[]).filter(t=>memoryTopics.includes(String(t.topic||'').trim())||/Request type: (Photographer booking|Personalised product)/i.test(String(t.message||'')));renderMemoryRequests();msg('#memoriesMessage',memoryRequestRows.length+' Memories & Photography request(s) loaded.');}catch(e){memoryRequestRows=[];renderMemoryRequests();msg('#memoriesMessage','Could not load requests: '+e.message);}}
+async function loadMemoryRequests(){try{const d=await api('/support');memoryRequestRows=(d.tickets||[]).filter(t=>{const topic=String(t.topic||'').trim().toLowerCase(),message=String(t.message||'');return memoryTopics.includes(String(t.topic||'').trim())||/Request type: (Photographer booking|Personalised product)/i.test(message)||/(photograph|photographer|memories|memory|custom frames|photo board|photo painting|photo album)/i.test(topic+' '+message);});renderMemoryRequests();msg('#memoriesMessage',memoryRequestRows.length+' Memories & Photography request(s) loaded.');}catch(e){memoryRequestRows=[];renderMemoryRequests();msg('#memoriesMessage','Could not load requests: '+e.message);}}
 
 async function loadSupportTickets(){try{const d=await api('/support');supportTicketRows=d.tickets||[];renderSupportTickets();msg('#supportMessage','Support tickets updated.');}catch(e){msg('#supportMessage','Could not load support tickets: '+e.message);}}
 
