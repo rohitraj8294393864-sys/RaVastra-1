@@ -600,3 +600,30 @@ body.no-scroll { overflow: hidden; }
   .premium-header .lotus-mark { font-size: 43px; }
   .premium-header .header-search { grid-column: 1 / -1; width: 100%; }
 }
+
+/* Mobile product pricing: keep sale, regular price and discount badge separated */
+.product-info .product-price{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-start;
+  column-gap:8px;
+  row-gap:5px;
+  min-width:0;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.product-info .product-price .sale-price,
+.product-info .product-price .regular-price,
+.product-info .product-price .discount-badge{
+  display:inline-block;
+  flex:0 0 auto;
+  margin:0;
+  white-space:nowrap;
+}
+.product-info .product-price .regular-price{font-size:.72em}
+.product-info .product-price .discount-badge{font-size:10px}
+@media(max-width:680px){
+  .product-info .product-price{font-size:15px;column-gap:6px}
+  .product-info .product-price .discount-badge{font-size:9px;padding:3px 5px}
+}
