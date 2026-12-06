@@ -48,7 +48,16 @@ document.querySelectorAll("[data-memory-form]").forEach(form=>form.addEventListe
  message.textContent="";
  message.className="memory-message";
  message.setAttribute("role","status");
- if(!form.reportValidity())return;
+ const invalidField=form.querySelector(":invalid");
+ if(invalidField){
+  const fieldLabel=invalidField.closest("label")?.childNodes?.[0]?.textContent?.trim()||invalidField.name||"highlighted field";
+  message.className="memory-message error";
+  message.textContent="Please check this field: "+fieldLabel+". Complete it correctly, then tap Send Request again.";
+  message.setAttribute("role","alert");
+  invalidField.focus({preventScroll:true});
+  invalidField.scrollIntoView({behavior:"smooth",block:"center"});
+  return;
+ }
  const data=Object.fromEntries(new FormData(form));
  if(kind==="photography"&&!data.package){
   message.textContent="Please complete your date, time and location, then select a photography package.";
