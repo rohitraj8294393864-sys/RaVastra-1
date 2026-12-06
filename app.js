@@ -629,7 +629,6 @@ function updateCollectionPhotoPreview(){
   preview.hidden=false;
   $("collectionMessage").textContent="";
 }
-async 
 async function trackCollectionRequest(event){
  event.preventDefault();
  const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),output=$("collectionTrackMessage"),values=Object.fromEntries(new FormData(form));
@@ -645,7 +644,7 @@ async function trackCollectionRequest(event){
  finally{button.disabled=false;button.textContent="Track Collection Request ↗";}
 }
 
-function submitCollection(event){
+async function submitCollection(event){
   event.preventDefault();
   const form=event.currentTarget;
   const message=$("collectionMessage");
