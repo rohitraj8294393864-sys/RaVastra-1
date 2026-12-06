@@ -2,7 +2,7 @@
 const API = "/api";
 const money = value => "₹" + Number(value || 0).toLocaleString("en-IN");
 function effectivePrice(p){const regular=Number(p.price)||0,sale=Number(p.sale_price);return Number.isFinite(sale)&&sale>0&&sale<regular?sale:regular;}
-function priceMarkup(p){const regular=Number(p.price)||0,sale=Number(p.sale_price);if(Number.isFinite(sale)&&sale>0&&sale<regular){const off=Math.round((regular-sale)/regular*100);return '<span class="sale-price">'+money(sale)+'</span> <del class="regular-price">'+money(regular)+'</del> <span class="discount-badge">'+off+'% OFF</span>';}return money(regular);}
+function priceMarkup(p){const regular=Number(p.price)||0,sale=Number(p.sale_price);const htmlMoney=value=>'<span class="currency-symbol" aria-label="Indian rupees">₹</span><span class="price-amount">'+Number(value||0).toLocaleString("en-IN")+'</span>';if(Number.isFinite(sale)&&sale>0&&sale<regular){const off=Math.round((regular-sale)/regular*100);return '<span class="sale-price">'+htmlMoney(sale)+'</span> <del class="regular-price">'+htmlMoney(regular)+'</del> <span class="discount-badge">'+off+'% OFF</span>';}return '<span class="plain-price">'+htmlMoney(regular)+'</span>';}
 const $ = id => document.getElementById(id);
 const customerSessionKey="ravastra-customer-session";
 async function syncCustomerHeader(){
