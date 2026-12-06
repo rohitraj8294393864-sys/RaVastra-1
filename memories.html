@@ -102,7 +102,7 @@ document.querySelectorAll("[data-memory-form]").forEach(form=>form.addEventListe
   try{result=JSON.parse(raw);}catch{throw new Error("Server se valid response nahi mila (HTTP "+response.status+"). Page refresh karke dobara try karein.");}
   if(!response.ok||!result.success)throw new Error((result.message||"Request send nahi hui.")+" (HTTP "+response.status+")");
   message.className="memory-message success";
-  message.textContent="✓ REQUEST SUCCESSFULLY SENT!\nYour request has been received by RaVastra.\nTicket number: "+result.ticketNumber+"\nPlease save this ticket number to track your request. Our team will contact you shortly.";
+  message.textContent="✓ REQUEST SUCCESSFULLY SAVED!\nYour request is now recorded. Ticket number: "+result.ticketNumber+"\nAdmin email: "+(result.adminNotified?"Notification sent.":("Not sent — "+(result.adminEmailError||"email configuration needs checking.")))+"\nYour confirmation email: "+(result.customerNotified?"Sent.":("Not sent — "+(result.customerEmailError||"email configuration needs checking.")))+"\nYou can track this request using the ticket number above.";
   message.setAttribute("role","status");
   message.scrollIntoView({behavior:"smooth",block:"center"});
   form.reset();
