@@ -1092,9 +1092,9 @@ export default {
         const ticketNumber="RVH"+Date.now().toString().slice(-9);
         await env.DB.prepare("INSERT INTO support_requests(ticket_number,customer_name,email,phone,order_number,topic,message,image_data,image_type) VALUES(?,?,?,?,?,?,?,?,?)").bind(ticketNumber,name,email,phone,orderNumber,topic,message,imageData||null,imageData?imageType:null).run();
         const adminEmail=String(env.ORDER_NOTIFY_EMAIL||"").trim();
-        const adminMail=await sendCustomerEmail(env,adminEmail,"RaVastra support request — "+ticketNumber,["New customer support request","Ticket: "+ticketNumber,"Name: "+name,"Email: "+email,"Phone: "+phone,"Order: "+(orderNumber||"Not provided"),"Topic: "+topic,"","Message:",message,"","Customer photo attached: "+(imageData?"Yes — view in Admin Dashboard > Support Tickets":"No")].join("\n"));
-        await sendCustomerEmail(env,email,"RaVastra support request received — "+ticketNumber,["Hello "+name+",","We have received your support request.","Ticket number: "+ticketNumber,"Topic: "+topic,"Our team will review your request and get back to you.","","RaVastra Support"].join("\n"));
-        return json({success:true,ticketNumber,adminNotified:adminMail.sent,message:"Your request has been received."},201);
+        const adminMail=await sendCustomerEmail(env,adminEmail,"RaVastra Memories & Photography request — "+ticketNumber,["NEW RAVASTRA REQUEST","Ticket: "+ticketNumber,"Name: "+name,"Email: "+email,"Phone: "+phone,"Topic: "+topic,"","Request details:",message,"","Customer photo attached: "+(imageData?"Yes — view in Admin Dashboard > Memories & Photography":"No")].join("\n"));
+        const customerMail=await sendCustomerEmail(env,email,"RaVastra request received — "+ticketNumber,["Hello "+name+",","Your RaVastra request has been successfully saved.","Ticket number: "+ticketNumber,"Request type: "+topic,"Our team will review your request and contact you.","","Track it on the Memories & Photography page using this ticket number and your email.","","RaVastra Team"].join("\n"));
+        return json({success:true,ticketNumber,adminNotified:adminMail.sent,adminEmailError:adminMail.error||"",customerNotified:customerMail.sent,customerEmailError:customerMail.error||"",message:"Your request has been saved successfully."},201);
       }
 
       if (request.method === "POST" && path === "/api/collections/track") {
