@@ -810,3 +810,21 @@ body.no-scroll { overflow: hidden; }
   .gallery-thumb{flex-basis:60px;width:60px;height:60px}
   .gallery-hint{font-size:10px}
 }
+
+/* Keep the rupee glyph visually separate from the numeric amount */
+.product-detail-price .currency-symbol{
+  display:inline-block;
+  flex:0 0 auto;
+  margin-right:.14em;
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:.78em;
+  font-weight:700;
+  line-height:1;
+  vertical-align:.04em;
+}
+.product-detail-price .price-amount{
+  display:inline-block;
+  flex:0 0 auto;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.015em;
+}
