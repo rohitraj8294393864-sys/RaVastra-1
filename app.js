@@ -513,7 +513,7 @@ async function placeOrder(event){
 const homeAccountTokenKey="ravastra-customer-session";
 let homeAccountOrders=[];
 const homeSafe=value=>String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-const homeMoney=value=>"₹"+Number(value||0).toLocaleString("en-IN");
+const homeMoney=value=>'<span class="home-currency" aria-label="Indian rupees">₹</span><span class="home-price-amount">'+Number(value||0).toLocaleString("en-IN")+'</span>';
 async function homeAccountSendOtp(){
  const email=$("homeAccountEmail").value.trim().toLowerCase(),message=$("homeAccountMessage"),button=$("homeAccountSendOtp");
  if(!email){message.textContent="Please enter your checkout email address.";return;}
