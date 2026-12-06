@@ -873,8 +873,33 @@ async function adminRoutes(request,env,url) {
       const replyChanged=adminReply!==String(ticket.admin_reply||"").trim();
       const customPrice=String(body.customPrice||"").trim().slice(0,30); const productionNote=String(body.productionNote||"").trim().slice(0,1000); const r=await db.prepare("UPDATE support_requests SET status=?,priority=?,admin_note=?,admin_reply=?,admin_reply_at=CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE admin_reply_at END,custom_price=?,production_note=? WHERE id=?").bind(status,priority,note,adminReply,replyChanged?1:0,customPrice,productionNote,id).run();
       if(!r.meta?.changes) return adminJson({success:false,message:"Support ticket not found."},404);
-      let emailNotificationSent=false,emailNotificationError="",replyEmailNotificationSent=false,replyEmailNotificationError="";
-      if(status==="Resolved" && ticket.status!=="Resolved"){
+      let emailNotificationSent=false,emailNotificationError="",replyEmailNotificationSent=false,replyEmailNotificationError="",memoryStatusEmailNotificationSent=false,memoryStatusEmailNotificationError="";
+      const statusChanged=status!==String(ticket.status||"");
+      const isMemoryRequest=/(photography booking request|custom frames & memory diaries)/i.test(String(ticket.topic||""));
+      if(isMemoryRequest && statusChanged){
+        const subject="RaVastra Memories & Photography update — "+ticket.ticket_number;
+        const message=[
+          "Namaste "+(ticket.customer_name||"Customer")+",",
+          "",
+          "Your RaVastra Memories & Photography request has been updated.",
+          "",
+          "Ticket Number: "+ticket.ticket_number,
+          "Request: "+ticket.topic,
+          "Current Status: "+status,
+          customPrice?"Quoted Price: ₹"+customPrice:"",
+          adminReply?"Message from RaVastra:":""
+          ,adminReply,
+          "",
+          "You can track your request on the RaVastra Memories & Photography page using your ticket number and registered email address.",
+          "",
+          "Regards,",
+          "RaVastra Memories & Photography Team"
+        ].filter(Boolean).join("\\n");
+        const emailResult=await sendCustomerEmail(env,ticket.email,subject,message);
+        memoryStatusEmailNotificationSent=emailResult.sent;
+        memoryStatusEmailNotificationError=emailResult.error;
+        if(!emailResult.sent) console.error("MEMORIES_STATUS_EMAIL_FAILED",ticket.ticket_number,emailResult.error);
+      } else if(status==="Resolved" && statusChanged){
         const subject="Your RaVastra support ticket has been resolved — "+ticket.ticket_number;
         const message=[
           "Namaste "+(ticket.customer_name||"Customer")+",",
@@ -889,21 +914,21 @@ async function adminRoutes(request,env,url) {
           "",
           "Regards,",
           "RaVastra Support Team"
-        ].join("\n");
+        ].join("\\n");
         const emailResult=await sendCustomerEmail(env,ticket.email,subject,message);
         emailNotificationSent=emailResult.sent;
         emailNotificationError=emailResult.error;
         if(!emailResult.sent) console.error("SUPPORT_RESOLVED_EMAIL_FAILED",ticket.ticket_number,emailResult.error);
       }
-      if(adminReply && replyChanged){
+      if(adminReply && replyChanged && !(isMemoryRequest && statusChanged)){
         const replySubject="RaVastra Support has replied — "+ticket.ticket_number;
-        const replyMessage=["Namaste "+(ticket.customer_name||"Customer")+",","","Our support team has replied to your request.","","Ticket Number: "+ticket.ticket_number,"Topic: "+ticket.topic,"","Reply from RaVastra Support:","",adminReply,"","To check the latest ticket status, visit the Customer Support Centre and enter your ticket number and email address.","","Regards,","RaVastra Support Team"].join("\n");
+        const replyMessage=["Namaste "+(ticket.customer_name||"Customer")+",","","Our support team has replied to your request.","","Ticket Number: "+ticket.ticket_number,"Topic: "+ticket.topic,"","Reply from RaVastra Support:","",adminReply,"","To check the latest ticket status, visit the Customer Support Centre and enter your ticket number and email address.","","Regards,","RaVastra Support Team"].join("\\n");
         const replyEmail=await sendCustomerEmail(env,ticket.email,replySubject,replyMessage);
         replyEmailNotificationSent=replyEmail.sent;
         replyEmailNotificationError=replyEmail.error;
         if(!replyEmail.sent) console.error("SUPPORT_REPLY_EMAIL_FAILED",ticket.ticket_number,replyEmail.error);
       }
-      return adminJson({success:true,message:"Support ticket updated.",emailNotificationSent,emailNotificationError,replyEmailNotificationSent,replyEmailNotificationError});
+      return adminJson({success:true,message:"Support ticket updated.",emailNotificationSent,emailNotificationError,replyEmailNotificationSent,replyEmailNotificationError,memoryStatusEmailNotificationSent,memoryStatusEmailNotificationError});
     }
     if(method==="GET" && path==="/api/admin/returns"){
       await ensureReturnRequestsTable(db);
