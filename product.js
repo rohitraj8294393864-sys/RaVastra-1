@@ -1,6 +1,6 @@
 const API = "/api";
 const $ = id => document.getElementById(id);
-const money = value => "₹" + Number(value || 0).toLocaleString("en-IN");
+const money = value => '<span class="currency-symbol" aria-label="Indian rupees">₹</span><span class="price-amount">' + Number(value || 0).toLocaleString("en-IN") + '</span>';
 const effectivePrice = p => {const regular=Number(p.price)||0,sale=Number(p.sale_price);return Number.isFinite(sale)&&sale>0&&sale<regular?sale:regular;};
 const priceMarkup = p => {const regular=Number(p.price)||0,sale=Number(p.sale_price);if(Number.isFinite(sale)&&sale>0&&sale<regular){const off=Math.round((regular-sale)/regular*100);return '<span class="sale-price">'+money(sale)+'</span> <del class="regular-price">'+money(regular)+'</del> <span class="discount-badge">'+off+'% OFF</span>';}return money(regular);};
 const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
